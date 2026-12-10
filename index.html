@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d7261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>London Pub Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181c);--panel:light-dark(#ffffff,#1b1f24);--ink:light-dark(#1a1714,#f1eee8);--mute:light-dark(#6b645c,#a39d94);--line:light-dark(#e6e1d8,#2d3238);--soft:light-dark(#f5f2ec,#22272d);--red:light-dark(#d7261e,#ff5246);--ale:light-dark(#6e3210,#e3a463);--gold:light-dark(#b98a10,#e6be4a)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);position:fixed;inset:0}
+#map{height:100%;background:var(--bg)}
+.panel{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);height:100%;z-index:500}
+.head{padding:16px 18px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.gear{background:var(--soft);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:44px;font-size:14px;font-weight:700;padding:0 10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:700;color:var(--mute);min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.tabs .n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:4px}
+.tabs .n[hidden]{display:none}
+.body{flex:1;overflow-y:auto;padding:14px 18px 24px}
+.view{display:none}.view.on{display:block}
+.search{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 11px;font-size:14px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;min-height:40px;font-size:16px}
+.count{font-size:13px;color:var(--mute);margin:6px 0 4px}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:none;border:0;padding:10px 2px;min-height:54px}
+.row b{font-weight:700;font-size:16px}
+.row small{color:var(--mute);font-size:13px;grid-column:1}
+.row .d{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;color:var(--mute);white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ale);margin-right:6px;vertical-align:1px}
+.dot.v{background:var(--gold)}.dot.c{background:var(--red)}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 14px;font-weight:700;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,.chip:focus-visible,.row:focus-visible,.tabs button:focus-visible,.gear:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.back{background:none;border:0;color:var(--mute);font-weight:700;padding:6px 0;min-height:40px}
+.sign{display:block;width:100%;max-width:340px;height:auto;margin:4px auto 10px}
+.card h2{font-size:28px;line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:4px 0 4px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tag{font-size:13px;border-radius:6px;padding:3px 8px;background:var(--soft);border:1px solid var(--line)}
+.tag.b{background:var(--ale);color:var(--bg);border-color:var(--ale);font-weight:700}
+.sec{border-top:1px solid var(--line);padding:12px 0}
+.sec h3{font-size:15px;margin:0 0 6px;font-weight:800}
+.sec h4{font-size:14px;margin:10px 0 4px;font-weight:700}
+.sec p{margin:0 0 6px}
+.hrs{font-size:14px;white-space:pre-line}
+.beers{margin:0;padding:0;list-style:none;columns:2 12em;column-gap:16px;font-size:14px}
+.beers li{break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}
+.warn{background:light-dark(#fff3cd,#3a3214);border:1px solid light-dark(#efd47a,#6b5a1d);border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.stars{display:flex;gap:2px}
+.stars button{background:none;border:0;font-size:26px;line-height:1;color:var(--line);min-width:40px;min-height:44px}
+.stars button.on{color:var(--gold)}
+label.f{display:block;font-size:13px;font-weight:700;margin:8px 0 4px}
+textarea,input.t{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 10px}
+textarea{min-height:64px;resize:vertical}
+.fine{font-size:13px;color:var(--mute)}
+/* gallery */
+.gal{position:relative;margin:4px 0 10px}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:12px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.shot{flex:0 0 100%;scroll-snap-align:start;margin:0}
+.shot img{display:block;width:100%;height:240px;object-fit:cover;border-radius:12px;background:var(--soft)}
+.shot figcaption{font-size:12px;color:var(--mute);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gnav{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+.gnav button{background:var(--soft);border:1px solid var(--line);border-radius:8px;min-width:44px;min-height:36px;font-weight:800}
+.gnav span{font-size:13px;color:var(--mute)}
+.gbox{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:4px 0 10px}
+/* crawl */
+.stops{list-style:none;margin:8px 0;padding:0}
+.stop{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}
+.num{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.leg{margin-left:14px;border-left:4px solid var(--red);padding:2px 0 2px 26px;font-size:13px;color:var(--mute)}
+.stop b{display:block;font-weight:700;cursor:pointer}
+.stop small{color:var(--mute);font-size:13px;white-space:nowrap}
+.mini{display:flex;gap:2px}
+.mini button{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;color:var(--mute)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(6em,1fr));gap:8px;margin:12px 0}
+.tot div{background:var(--soft);border-radius:10px;padding:8px 10px}
+.tot b{display:block;font-size:22px;font-weight:800;white-space:nowrap}
+.tot span{font-size:12px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.empty{color:var(--mute);background:var(--soft);border-radius:12px;padding:14px;font-size:15px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.meter i{display:block;height:100%;background:var(--red)}
+ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
+/* map */
+.leaflet-container{font-family:Figtree,system-ui,sans-serif;background:var(--bg)}
+.tiles{filter:saturate(.75)}
+.tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
+.pnum{width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px #0006}
+.plab{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg);pointer-events:none;margin:-8px 0 0 9px}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+.leaflet-bar a,.leaflet-bar button{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.locate{width:34px;height:34px;border:0;font-size:18px;line-height:34px;padding:0}
+.addmode{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:600;background:var(--red);color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;display:none;box-shadow:0 2px 8px #0004}
+.addmode.on{display:block}
+.mapwrap{position:relative;height:100%}
+.loading{position:absolute;inset:0;display:grid;place-items:center;z-index:700;background:var(--bg);font-weight:700;color:var(--mute)}
+.grab{display:none}
+@media(max-width:760px){
+ .app{display:block}
+ .mapwrap{position:fixed;inset:0}
+ .panel{position:fixed;left:0;right:0;bottom:0;height:46%;border-right:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -4px 20px #0003;transition:height .25s}
+ .panel.tall{height:88%}.panel.low{height:118px}
+ .grab{display:block;width:100%;background:none;border:0;padding:8px 0 0;min-height:28px}
+ .grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
+ .head{display:none}
+ .shot img{height:210px}
+}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="panel" id="panel">
+  <button class="grab" id="grab" aria-label="Resize panel"></button>
+  <div class="head"><div><h1>London Pub Atlas</h1><p class="sub" id="sub">Zones 1–2 · loading pubs…</p></div><button class="gear" id="gear" aria-label="Settings">Settings</button></div>
+  <div class="tabs" role="tablist">
+   <button role="tab" id="t-explore" aria-selected="true">Explore</button>
+   <button role="tab" id="t-crawl" aria-selected="false">Crawl<span class="n" id="cn" hidden></span></button>
+   <button role="tab" id="t-log" aria-selected="false">Visited</button>
+  </div>
+  <div class="body" id="body">
+   <section class="view on" id="v-explore">
+    <input class="search" id="q" type="search" placeholder="Search pubs, streets, breweries" autocomplete="off">
+    <div class="chips" id="chips"></div>
+    <div class="grid2"><select id="brew" aria-label="Brewery or pub group"><option value="">Any brewery or group</option></select>
+    <select id="scope" aria-label="List scope"><option value="view">Pubs in map view</option><option value="all">All matching pubs</option></select></div>
+    <p class="count" id="count"></p>
+    <ul class="list" id="list"></ul>
+   </section>
+   <section class="view" id="v-crawl"></section>
+   <section class="view" id="v-log"></section>
+   <section class="view" id="v-pub"></section>
+   <section class="view" id="v-set"></section>
+  </div>
+ </aside>
+ <div class="mapwrap"><div id="map"></div><div class="addmode" id="addmode">Tap pubs to add them to the crawl</div><div class="loading" id="loading">Loading pubs… <span id="prog"></span></div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https?:\/\//i.test(u||'')?u.replace(/^http:/i,'https:'):'';
+const R=6371000,rad=x=>x*Math.PI/180;
+const hav=(a,b,c,d)=>{const x=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const SPEED=80; // metres per minute on foot (4.8 km/h)
+const estWalk=m=>m*1.3; // straight line to street distance
+const mins=m=>Math.max(1,Math.round(m/SPEED));
+const kmS=m=>(m/1000).toFixed(1)+' km';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const HOODS=[['Soho',51.5136,-0.1355],['Covent Garden',51.5117,-0.1240],['Mayfair',51.5094,-0.1480],['Marylebone',51.5200,-0.1540],['Fitzrovia',51.5195,-0.1380],['Bloomsbury',51.5225,-0.1250],['Holborn',51.5178,-0.1160],['Clerkenwell',51.5237,-0.1050],['The City',51.5145,-0.0900],['Shoreditch',51.5255,-0.0780],['Spitalfields',51.5195,-0.0745],['Whitechapel',51.5163,-0.0600],['Westminster',51.4990,-0.1335],['Pimlico',51.4900,-0.1400],['Belgravia',51.4975,-0.1540],['Knightsbridge',51.5010,-0.1650],['Kensington',51.5000,-0.1930],['Chelsea',51.4870,-0.1690],['Notting Hill',51.5110,-0.2000],['Paddington',51.5160,-0.1760],["King's Cross",51.5330,-0.1240],['Camden Town',51.5390,-0.1430],['Islington',51.5380,-0.1030],['Hoxton',51.5310,-0.0800],['Hackney',51.5450,-0.0560],['Bethnal Green',51.5270,-0.0550],['South Bank',51.5055,-0.1150],['Borough',51.5010,-0.0930],['Bermondsey',51.4980,-0.0700],['Vauxhall',51.4860,-0.1230],['Battersea',51.4750,-0.1600],['Clapham',51.4620,-0.1380],['Brixton',51.4620,-0.1150],['Elephant & Castle',51.4950,-0.1000],['Kennington',51.4880,-0.1060],['Peckham',51.4740,-0.0690],['Rotherhithe',51.4980,-0.0500],['Wapping',51.5040,-0.0580],['Limehouse',51.5120,-0.0390],['Canary Wharf',51.5050,-0.0200],['Greenwich',51.4800,-0.0080],['Fulham',51.4750,-0.2000],['Hammersmith',51.4930,-0.2230],["Shepherd's Bush",51.5050,-0.2200],['Kentish Town',51.5500,-0.1410],['Hampstead',51.5560,-0.1780],['Highbury',51.5500,-0.1000],['Dalston',51.5460,-0.0750],["Earl's Court",51.4920,-0.1930],['Primrose Hill',51.5400,-0.1600],["St John's Wood",51.5330,-0.1740],['Maida Vale',51.5270,-0.1850]];
+const hoodOf=(a,o)=>{let b=null,d=1e9;for(const h of HOODS){const x=hav(a,o,h[1],h[2]);if(x<d){d=x;b=h[0]}}return b};
+
+const RANGE={
+"Samuel Smith's":"Only Samuel Smith's own beers: Old Brewery Bitter, Taddy Lager, Alpine Lager, Pure Brewed Lager, stouts and fruit beers. Famously cheap. House rules ban phones, laptops, music, TV and swearing.",
+"Fuller's":"Fuller's (Asahi) range: London Pride, ESB, Frontier lager, Oliver's Island, Dark Star Hophead, plus seasonal casks.",
+"Young's":"Young's London Original and Young's Special on cask, with guest ales and a broad keg line-up.",
+"Shepherd Neame":"Kent beers from Shepherd Neame: Spitfire, Master Brew, Bishops Finger, Whitstable Bay and Oranjeboom.",
+"Greene King":"Greene King IPA, Abbot Ale and Old Speckled Hen, plus guest casks.",
+"Wetherspoon":"Rotating real ales from small breweries at low prices, plus a wide keg and bottle list; regular beer festivals.",
+"Nicholson's":"Nicholson's Pale Ale with a rotating board of around six guest cask ales, often from small British breweries.",
+"Taylor Walker":"Mainstream cask ales such as London Pride or Doom Bar, plus standard lagers.",
+"Badger":"Hall & Woodhouse beers from Dorset: Fursty Ferret, Tanglefoot, Badger Best Bitter.",
+"Charles Wells":"Charles Wells beers, Bombardier and guest casks.",
+"Harvey's":"Harvey's Sussex Best Bitter, a favourite of London cask drinkers.",
+"Mikkeller":"Danish craft brewery bar: a long board of Mikkeller and guest craft beers on draft.",
+"BrewDog":"BrewDog's own Punk IPA, Hazy Jane and Lost Lager, plus a rotating board of guest craft beers.",
+"London craft brewery":"A London craft brewery's own taproom or pub: their core range plus specials on draft."};
+const GROUP={"Stonegate":"Owned by Stonegate, Britain's largest pub group: usually mainstream lagers with a couple of cask ales.","Mitchells & Butlers":"Run by Mitchells & Butlers (owners of Nicholson's and O'Neill's): mainstream lagers and a few cask ales."};
+
+let P=[],S=[],BEER={},byK=new Map(),map,pubLayer,labelLayer,crawlLayers=[],tiles,meMarker=null,me=null;
+let sel=null,addMode=false,filt=new Set(),T={tab:'explore'};
+
+// ---------- saved data (this browser; move between devices with a sync code) ----------
+const LS='pubatlas.v1';
+const st={pubs:{},crawls:{},cur:null,...ls.get(LS,{})};
+const fresh=()=>({id:'c1',name:'Crawl 1',stops:[],start:'18:00',dwell:40,t:0});
+if(!st.crawls||!Object.keys(st.crawls).length){st.crawls={c1:fresh()};st.cur='c1'}
+if(!st.crawls[st.cur])st.cur=Object.keys(st.crawls)[0];
+const save=()=>ls.set(LS,st);
+const note=k=>st.pubs[k]||{};
+const setNote=(k,patch)=>{st.pubs[k]={...note(k),...patch,t:Date.now()};save();restyle()};
+const cur=()=>st.crawls[st.cur];
+const touchCrawl=()=>{cur().t=Date.now();save();drawCrawl();renderAll()};
+
+// ---------- Google usage guard ----------
+const month=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const cfg={key:'',cap:900,per:10,...ls.get('pubatlas.cfg',{})};
+const saveCfg=()=>ls.set('pubatlas.cfg',cfg);
+let use=ls.get('pubatlas.use',{});if(use.m!==month())use={m:month(),photos:0,lookups:0};
+const bump=f=>{if(use.m!==month())use={m:month(),photos:0,lookups:0};use[f]++;ls.set('pubatlas.use',use)};
+const places=ls.get('pubatlas.places',{}); // OSM id -> Google place id (place IDs may be stored)
+let override=false;
+
+async function gFetch(url,opt,mask){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json','X-Goog-Api-Key':cfg.key,'X-Goog-FieldMask':mask}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||('Google returned '+r.status));return j}
+const gCache=new Map();
+async function gPlace(p){
+ if(gCache.has(p.k))return gCache.get(p.k);
+ let pl=null;
+ if(places[p.k]){bump('lookups');pl=await gFetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(places[p.k]),{},'id,photos,googleMapsUri')}
+ else{bump('lookups');const j=await gFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',body:JSON.stringify({textQuery:p.n+', '+(p.ad||'London'),maxResultCount:3,locationBias:{circle:{center:{latitude:p.a,longitude:p.o},radius:200}}})},'places.id,places.location,places.photos,places.googleMapsUri');
+  pl=(j.places||[]).map(x=>[x,x.location?hav(p.a,p.o,x.location.latitude,x.location.longitude):1e9]).filter(x=>x[1]<250).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
+  if(pl){places[p.k]=pl.id;ls.set('pubatlas.places',places)}}
+ gCache.set(p.k,pl);return pl}
+const photoUrl=ph=>'https://places.googleapis.com/v1/'+ph.name+'/media?maxWidthPx=900&key='+encodeURIComponent(cfg.key);
+async function gallery(p){const box=$('#gal');if(!box)return;
+ if(!cfg.key){box.innerHTML='<div class="gbox"><b>Photos need your Google key.</b> Add it once in <button class="btn" id="gotoSet" style="min-height:32px;padding:2px 10px">Settings</button> on each device. Until then, use “Photos and reviews on Google Maps” below.</div>';$('#gotoSet').onclick=openSettings;return}
+ box.innerHTML='<div class="gbox">Finding photos…</div>';
+ let pl;try{pl=await gPlace(p)}catch(e){if(sel===p)box.innerHTML='<div class="gbox"><b>Google said:</b> '+esc(e.message)+'</div>';return}
+ if(sel!==p)return;
+ const phs=(pl?.photos||[]).slice(0,cfg.per);
+ if(!phs.length){box.innerHTML=sign(p)+'<div class="gbox">'+(pl?'Google has no photos for this pub.':'Couldn’t match this pub on Google.')+'</div>';return}
+ if(pl.googleMapsUri)T.gUri=pl.googleMapsUri;
+ box.innerHTML='<div class="gal"><div class="strip" id="strip">'+phs.map((ph,i)=>{const a=(ph.authorAttributions||[])[0];return '<figure class="shot"><img alt="Photo '+(i+1)+' of '+esc(p.n)+'" data-i="'+i+'"><figcaption>Photo: '+(a?(safeUrl(a.uri)?'<a href="'+esc(safeUrl(a.uri))+'" target="_blank" rel="noopener">'+esc(a.displayName)+'</a>':esc(a.displayName)):'Google user')+' · Google Maps</figcaption></figure>'}).join('')+'</div><div class="gnav"><button id="gp" aria-label="Previous photo">‹</button><span id="gi">1 / '+phs.length+'</span><button id="gn" aria-label="Next photo">›</button></div></div>';
+ const strip=$('#strip'),imgs=[...strip.querySelectorAll('img')];
+ const load=i=>{const im=imgs[i];if(!im||im.src)return;if(use.photos>=cfg.cap&&!override){if(!$('#capmsg'))box.insertAdjacentHTML('beforeend','<div class="gbox" id="capmsg">You’ve loaded '+use.photos+' photos this month, your limit in Settings. <button class="btn" id="capgo" style="min-height:32px;padding:2px 10px">Load anyway</button></div>');$('#capgo').onclick=()=>{override=true;$('#capmsg').remove();load(i)};return}
+  im.src=photoUrl(phs[i]);bump('photos')};
+ load(0);load(1);
+ const at=()=>Math.round(strip.scrollLeft/strip.clientWidth);
+ strip.addEventListener('scroll',()=>{const i=at();$('#gi').textContent=(i+1)+' / '+phs.length;load(i);load(i+1)},{passive:true});
+ const go=d=>{const i=Math.max(0,Math.min(phs.length-1,at()+d));load(i);strip.scrollTo({left:i*strip.clientWidth,behavior:'smooth'})};
+ $('#gp').onclick=()=>go(-1);$('#gn').onclick=()=>go(1);
+ strip.tabIndex=0;strip.onkeydown=e=>{if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)}}
+
+// ---------- walking routes (OpenStreetMap routing, cached) ----------
+const routes=ls.get('pubatlas.routes',{});
+async function route(a,b){const key=a.k+'>'+b.k;if(routes[key])return routes[key];
+ try{const r=await fetch('https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+a.o+','+a.a+';'+b.o+','+b.a+'?overview=full&geometries=geojson');const j=await r.json();const rt=j.routes?.[0];if(!rt)return null;
+  const g=rt.geometry.coordinates.map(([x,y])=>[+y.toFixed(5),+x.toFixed(5)]);routes[key]={d:rt.distance,g};ls.set('pubatlas.routes',routes);return routes[key]}catch(e){return null}}
+const legOf=(a,b)=>routes[a.k+'>'+b.k]||null;
+const legDist=(a,b)=>{const r=legOf(a,b);return r?r.d:estWalk(hav(a.a,a.o,b.a,b.o))};
+
+// ---------- load ----------
+async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(u);const t=await r.text();$('#prog').textContent=label;return JSON.parse(t)}
+const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+const pal=()=>dark()?{ale:'#e3a463',gold:'#e6be4a',red:'#ff5246',edge:'#15181c'}:{ale:'#6e3210',gold:'#c99a12',red:'#d7261e',edge:'#ffffff'};
+function setTiles(){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark()?'tiles-dark':'tiles',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map)}
+async function init(){
+ map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:19}).setView([51.512,-0.118],14);
+ map.attributionControl.setPrefix('');setTiles();
+ const Loc=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<button class="locate" title="Show where I am" aria-label="Show where I am">◎</button>';L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=locate;return d}});
+ new Loc({position:'topleft'}).addTo(map);
+ const [D,Wk,Bz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('wiki.json','notes').catch(()=>({})),getJSON('beers.json','beers').catch(()=>({}))]);
+ P=D.pubs;S=D.stations;BEER=Bz;
+ for(const p of P){p.wk=Wk[p.i];p.hood=hoodOf(p.a,p.o);let best=null,bd=1e9;for(const s of S){const d=hav(p.a,p.o,s.a,s.o);if(d<bd){bd=d;best=s}}p.st=best;p.sd2=bd;byK.set(p.k,p)}
+ pubLayer=L.layerGroup().addTo(map);labelLayer=L.layerGroup().addTo(map);
+ for(const p of P){p.m=L.circleMarker([p.a,p.o],{radius:5,weight:1.5,fillOpacity:1});p.m.on('click',()=>onPub(p));p.m.addTo(pubLayer)}
+ map.on('zoomend',()=>{restyle();labels()});map.on('moveend',()=>{labels();if(T.tab==='explore'&&$('#v-explore').classList.contains('on'))renderList()});
+ restyle();labels();$('#loading').remove();
+ $('#sub').textContent=P.length.toLocaleString()+' pubs in Zones 1–2';
+ buildFilters();drawCrawl();renderAll();
+}
+
+// ---------- markers ----------
+function restyle(){if(!P.length)return;const c=pal(),z=map.getZoom(),r=z<13?3:z<15?4.5:z<17?6:7.5;const inC=new Set(cur().stops);const vis=visible();
+ for(const p of P){const show=vis.has(p);if(show&&!pubLayer.hasLayer(p.m))pubLayer.addLayer(p.m);if(!show&&pubLayer.hasLayer(p.m))pubLayer.removeLayer(p.m);
+  const isSel=sel===p;p.m.setStyle({radius:isSel?r+4:r,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5})}}
+function labels(){if(!map)return;labelLayer.clearLayers();if(map.getZoom()<17)return;const b=map.getBounds().pad(.1),vis=visible();let n=0;
+ for(const p of P)if(vis.has(p)&&b.contains([p.a,p.o])&&n++<200)L.marker([p.a,p.o],{interactive:false,icon:L.divIcon({className:'',html:'<div class="plab">'+esc(p.n)+'</div>',iconSize:[0,0]})}).addTo(labelLayer)}
+function locate(){if(!navigator.geolocation){alert('Location isn’t available in this browser.');return}
+ navigator.geolocation.getCurrentPosition(pos=>{me={a:pos.coords.latitude,o:pos.coords.longitude};if(meMarker)map.removeLayer(meMarker);
+  meMarker=L.marker([me.a,me.o],{interactive:false,icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
+  map.setView([me.a,me.o],Math.max(map.getZoom(),16));tab('explore')},()=>alert('Couldn’t get your location. Check that location access is allowed for this site.'),{enableHighAccuracy:true,timeout:10000})}
+
+// ---------- filters and list ----------
+const FIL=[['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
+function buildFilters(){$('#chips').innerHTML=FIL.map(f=>'<button class="chip" aria-pressed="false" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
+ const counts={};for(const p of P)if(p.b)counts[p.b]=(counts[p.b]||0)+1;
+ $('#brew').innerHTML+=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([g,n])=>'<option value="'+esc(g)+'">'+esc(g)+' ('+n+')</option>').join('')}
+let visCache=null;
+function visible(){if(visCache)return visCache;const q=$('#q').value.trim().toLowerCase(),b=$('#brew').value;const fs=FIL.filter(f=>filt.has(f[0]));
+ visCache=new Set(P.filter(p=>(!b||p.b===b)&&fs.every(f=>f[2](p))&&(!q||(p.n+' '+(p.ad||'')+' '+(p.br||'')+' '+(p.b||'')+' '+p.hood).toLowerCase().includes(q))));return visCache}
+const refilter=()=>{visCache=null;restyle();labels();renderList()};
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;filt.has(f)?filt.delete(f):filt.add(f);b.setAttribute('aria-pressed',filt.has(f));refilter()});
+$('#q').addEventListener('input',refilter);$('#brew').addEventListener('change',refilter);$('#scope').addEventListener('change',renderList);
+function rowHTML(p,dist){const v=note(p.k).v,inC=cur().stops.includes(p.k);
+ return '<li><button class="row" data-k="'+esc(p.k)+'"><b><span class="dot'+(inC?' c':v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([p.b,p.hood,BEER[p.k]&&'beer list'].filter(Boolean).join(' · '))+'</small><span class="d">'+(dist!=null?mins(estWalk(dist))+' min':'')+'</span></button></li>'}
+function renderList(){if(!map||!P.length)return;const all=$('#scope').value==='all',b=map.getBounds();const c=me?{lat:me.a,lng:me.o}:map.getCenter();
+ const arr=[...visible()].filter(p=>all||b.contains([p.a,p.o])).map(p=>[p,hav(c.lat,c.lng,p.a,p.o)]).sort((x,y)=>x[1]-y[1]);
+ $('#count').textContent=arr.length.toLocaleString()+' pubs'+(all?' match':' in view')+(me?', nearest to you first':', nearest to the map centre first')+(arr.length>120?' (120 shown)':'');
+ $('#list').innerHTML=arr.length?arr.slice(0,120).map(([p,d])=>rowHTML(p,all&&!me?null:d)).join(''):'<li class="empty">No pubs here match. Zoom out, move the map or clear a filter.</li>'}
+$('#list').addEventListener('click',e=>{const r=e.target.closest('.row');if(r)onPub(byK.get(r.dataset.k),true)});
+
+// ---------- pub card ----------
+function sign(p){let h=0;for(const ch of p.n)h=(h*31+ch.charCodeAt(0))|0;const cols=['#7a1f1f','#1f4a3a','#1d3557','#4f2a5c','#2a2a2a','#7a4a12','#173f5f','#5c1a33'];const bg=cols[Math.abs(h)%cols.length];
+ const words=p.n.replace(/^The /i,'').toUpperCase().split(/\s+/);const lines=[];let ln='';for(const w of words){if((ln+' '+w).trim().length>11&&ln){lines.push(ln);ln=w}else ln=(ln+' '+w).trim()}if(ln)lines.push(ln);const L3=lines.slice(0,4);
+ const longest=Math.max(...L3.map(l=>l.length));const fs=Math.min(L3.length>3?22:L3.length>2?26:32,Math.floor(186/(longest*.68))),y0=130-(L3.length-1)*fs*.55;const the=/^The /i.test(p.n);
+ return '<svg class="sign" viewBox="0 0 340 230" role="img" aria-label="Pub sign for '+esc(p.n)+'"><path d="M20 14H320" stroke="#2b2622" stroke-width="7" stroke-linecap="round"/><path d="M95 16v26M245 16v26" stroke="#2b2622" stroke-width="3"/>'
+ +'<rect x="58" y="44" width="224" height="178" rx="10" fill="#0003" transform="translate(5 5)"/><rect x="58" y="42" width="224" height="178" rx="10" fill="'+bg+'" stroke="#d9b45a" stroke-width="5"/><rect x="70" y="54" width="200" height="154" rx="6" fill="none" stroke="#d9b45a" stroke-width="1.5" opacity=".7"/>'
+ +(the?'<text x="170" y="'+(y0-fs-2)+'" text-anchor="middle" font-family="Figtree,sans-serif" font-size="13" font-weight="700" fill="#e8cf8f" letter-spacing="3">THE</text>':'')
+ +L3.map((l,i)=>'<text x="170" y="'+(y0+i*fs*1.1)+'" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="'+fs+'" fill="#f3e3b5">'+esc(l)+'</text>').join('')+'</svg>'}
+function hours(h){return esc(h).replace(/;\s*/g,'\n').replace(/Mo/g,'Mon').replace(/Tu/g,'Tue').replace(/We/g,'Wed').replace(/Th/g,'Thu').replace(/Fr/g,'Fri').replace(/Sa/g,'Sat').replace(/Su/g,'Sun').replace(/PH/g,'Bank holidays')}
+function blurb(p){const parts=[];const what=p.b&&p.b!=='London craft brewery'?(/^[AEIOU]/.test(p.b)?'An ':'A ')+p.b+' pub':'A pub';
+ parts.push(what+' in '+p.hood+(p.st?', '+mins(estWalk(p.sd2))+' min walk from '+p.st.n+'.':'.'));const ex=[p.ra&&'real ale',p.f&&'food',p.g&&'outdoor seating',p.sp&&'live sport on screen',p.dg&&'dogs welcome'].filter(Boolean);
+ if(ex.length)parts.push('Listed with '+ex.join(', ').replace(/, ([^,]*)$/,' and $1')+'.');if(p.on)parts.push('Formerly known as '+p.on+'.');return esc(parts.join(' '))}
+function holiday(){const d=new Date(),m=d.getMonth(),day=d.getDate();return (m===11&&day>=18)||(m===0&&day<=2)}
+function onPub(p,fly){if(!p)return;if(addMode){toggleStop(p.k);return}sel=p;restyle();if(fly)map.setView([p.a,p.o],Math.max(map.getZoom(),16));showPub(p);openSheet()}
+function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIComponent(p.n);T.gUri=null;
+ const web=safeUrl(p.w),wk=p.wk&&safeUrl(p.wk.u),range=RANGE[p.b]||GROUP[p.b]||'',bz=BEER[p.k];
+ const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n+' '+(p.ad||'London'))+(places[p.k]?'&query_place_id='+encodeURIComponent(places[p.k]):'');
+ const bar=bz?'<p>'+esc(bz.about||'')+'</p>'+(bz.lists||[]).map(([h,items])=>'<h4>'+esc(h)+'</h4><ul class="beers">'+items.map(b=>'<li>'+esc(b)+'</li>').join('')+'</ul>').join('')+'<p class="fine">From the pub’s <a href="'+esc(safeUrl(bz.src))+'" target="_blank" rel="noopener">own website</a>, checked '+esc(bz.d)+'.'+(bz.lists?' Taps rotate, so treat this as a sample.':'')+'</p>'+(range?'<p class="fine">'+esc(range)+'</p>':'')
+  :range?'<p>'+esc(range)+'</p><p class="fine">Typical range for this '+(RANGE[p.b]?'brewery':'group')+', not a live tap list.</p>':'<p>No brewery tie on record'+(p.br&&p.br!=='various'?' ('+esc(p.br)+')':'')+'. Free houses rotate their beers: check the live list below.</p>';
+ const ext=' target="_blank" rel="noopener"';
+ $('#v-pub').innerHTML='<div class="card"><button class="back" id="back">← Back</button><div id="gal"></div><h2>'+esc(p.n)+'</h2><p class="meta">'+esc([p.ad,p.hood].filter(Boolean).join(' · '))+(me?' · '+mins(estWalk(hav(me.a,me.o,p.a,p.o)))+' min from you':'')+'</p>'
+ +'<div class="bar"><button class="btn '+(inC?'':'pri')+'" id="addc">'+(inC?'Remove from '+esc(cur().name):'Add to '+esc(cur().name))+'</button><button class="btn" id="vis">'+(n.v?'✓ Visited':'Mark visited')+'</button></div>'
+ +'<div class="tags">'+(p.b?'<span class="tag b">'+esc(p.b)+'</span>':'')+[p.ra&&'Real ale',p.f&&'Food',p.g&&'Outdoor seating',p.sp&&'Sport',p.wc&&'Step-free',p.dg&&'Dogs OK'].filter(Boolean).map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>'
+ +(bz&&bz.hol?'<div class="warn"><b>'+esc(bz.hol)+'</b> (from the pub’s website)</div>':holiday()?'<div class="warn">Christmas and New Year: many pubs shut early on 24 and 31 December and close on Christmas Day. Check before you go.</div>':'')
+ +'<div class="sec"><h3>About</h3>'+(p.wk?'<p>'+esc(p.wk.x)+'</p>'+(wk?'<p class="fine"><a href="'+esc(wk)+'"'+ext+'>From Wikipedia</a></p>':''):'<p>'+blurb(p)+'</p>')+(p.d?'<p>'+esc(p.d)+'</p>':'')+'</div>'
+ +'<div class="sec"><h3>Getting there</h3><p>'+(p.st?esc(p.st.n)+' ('+esc(p.st.k.join(', '))+'), about '+mins(estWalk(p.sd2))+' min on foot':'')+'</p>'+(p.h?'<h3 style="margin-top:10px">Hours</h3><p class="hrs">'+hours(p.h)+'</p>':'<p class="fine">No opening hours on record: check Google Maps.</p>')+'</div>'
+ +'<div class="sec"><h3>On the bar</h3>'+bar+'<div class="links"><a href="https://untappd.com/search?q='+q+'&type=venues"'+ext+'>Untappd tap list</a><a href="https://whatpub.com/search?q='+q+'"'+ext+'>CAMRA WhatPub</a>'+(web?'<a href="'+esc(web)+'"'+ext+'>Pub website</a>':'')+'<a id="gmlink" href="'+esc(gm)+'"'+ext+'>Photos and reviews on Google Maps</a></div></div>'
+ +'<div class="sec"><h3>My notes</h3><div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+' stars" data-r="'+i+'" class="'+((n.r||0)>=i?'on':'')+'">★</button>').join('')+'</div>'
+ +'<label class="f" for="beers">What I drank</label><input class="t" id="beers" value="'+esc(n.beers||'')+'" placeholder="e.g. London Pride, Guinness">'
+ +'<label class="f" for="notes">Notes</label><textarea id="notes" placeholder="Cosy upstairs room, busy after 6">'+esc(n.note||'')+'</textarea><p class="fine">Saved on this device. Use a sync code in the Visited tab to move notes to another device.</p></div></div>';
+ showView('pub');$('#body').scrollTop=0;
+ $('#back').onclick=()=>{sel=null;restyle();showView(T.tab)};
+ $('#addc').onclick=()=>{toggleStop(p.k);showPub(p)};
+ $('#vis').onclick=()=>{setNote(p.k,{v:note(p.k).v?null:new Date().toLocaleDateString('en-GB')});showPub(p)};
+ $('#stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;setNote(p.k,{r:note(p.k).r===r?0:r});showPub(p)};
+ let tm;const sv=()=>{clearTimeout(tm);tm=setTimeout(()=>setNote(p.k,{beers:$('#beers').value,note:$('#notes').value}),400)};$('#beers').oninput=sv;$('#notes').oninput=sv;
+ gallery(p).then(()=>{if(T.gUri&&sel===p&&$('#gmlink'))$('#gmlink').href=safeUrl(T.gUri)||$('#gmlink').href});
+ if(!$('#gal').innerHTML)$('#gal').innerHTML=sign(p)}
+
+// ---------- crawl ----------
+function toggleStop(k){const c=cur();const i=c.stops.indexOf(k);i>=0?c.stops.splice(i,1):c.stops.push(k);touchCrawl();restyle()}
+const stopsOf=c=>c.stops.map(k=>byK.get(k)).filter(Boolean);
+let drawSeq=0;
+async function drawCrawl(){if(!map)return;const seq=++drawSeq;const c=cur(),cl=pal(),ps=stopsOf(c);
+ const paint=()=>{crawlLayers.forEach(l=>map.removeLayer(l));crawlLayers=[];
+  for(let i=1;i<ps.length;i++){const r=legOf(ps[i-1],ps[i]);const pts=r?r.g:[[ps[i-1].a,ps[i-1].o],[ps[i].a,ps[i].o]];
+   crawlLayers.push(L.polyline(pts,{color:cl.edge,weight:9,interactive:false}).addTo(map),L.polyline(pts,{color:cl.red,weight:5,interactive:false,dashArray:r?null:'6 8'}).addTo(map))}
+  ps.forEach((p,i)=>{const m=L.marker([p.a,p.o],{icon:L.divIcon({className:'',html:'<div class="pnum">'+(i+1)+'</div>',iconSize:[28,28],iconAnchor:[14,14]}),title:p.n,zIndexOffset:1000});m.on('click',()=>onPub(p));crawlLayers.push(m.addTo(map))});
+  $('#cn').hidden=!ps.length;$('#cn').textContent=ps.length;restyle()};
+ paint();
+ let changed=false;for(let i=1;i<ps.length;i++){if(!legOf(ps[i-1],ps[i])){const r=await route(ps[i-1],ps[i]);if(seq!==drawSeq)return;if(r)changed=true}}
+ if(changed){paint();if(T.tab==='crawl'&&$('#v-crawl').classList.contains('on'))renderCrawl()}}
+const tmin=s=>{const[a,b]=(s||'18:00').split(':').map(Number);return a*60+b},fmt=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+function renderCrawl(){const c=cur(),ps=stopsOf(c),dw=+c.dwell||40;const legs=ps.map((p,i)=>i?legDist(ps[i-1],p):0);const dist=legs.reduce((a,b)=>a+b,0),walk=legs.slice(1).reduce((a,d)=>a+mins(d),0);let t=tmin(c.start);
+ const opts=Object.values(st.crawls).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.name)+' ('+x.stops.length+')</option>').join('');
+ let html='<div class="grid2"><select id="cs" aria-label="Choose crawl">'+opts+'</select><button class="btn" id="cnew">New crawl</button></div>'
+ +'<label class="f" for="cname">Name</label><input class="t" id="cname" value="'+esc(c.name)+'">'
+ +'<div class="grid2"><div><label class="f" for="cstart">Start time</label><input class="t" type="time" id="cstart" value="'+esc(c.start)+'"></div><div><label class="f" for="cdw">Minutes per pub</label><input class="t" type="number" min="5" max="180" step="5" id="cdw" value="'+dw+'"></div></div>'
+ +'<div class="bar"><button class="btn '+(addMode?'pri':'')+'" id="cadd" aria-pressed="'+addMode+'">'+(addMode?'Done adding':'Add by tapping map')+'</button></div>';
+ if(!ps.length)html+='<p class="empty">No stops yet. Turn on <b>Add by tapping map</b> and tap pubs in the order you want to visit, or use <b>Add to crawl</b> on any pub card.</p>';
+ else{html+='<div class="tot"><div><b>'+ps.length+'</b><span>stops</span></div><div><b>'+kmS(dist)+'</b><span>walking</span></div><div><b>'+walk+' min</b><span>on foot</span></div><div><b>'+fmt(tmin(c.start)+walk+dw*ps.length)+'</b><span>finish</span></div></div><ol class="stops">';
+  ps.forEach((p,i)=>{if(i){const w=mins(legs[i]);t+=w;html+='<li class="leg">'+w+' min walk · '+kmS(legs[i])+(legOf(ps[i-1],p)?'':' (estimate)')+'</li>'}
+   html+='<li class="stop"><span class="num">'+(i+1)+'</span><div><b data-k="'+esc(p.k)+'">'+esc(p.n)+'</b><small>'+fmt(t)+'–'+fmt(t+dw)+' · '+esc(p.hood)+'</small></div><span class="mini"><button aria-label="Move up" data-u="'+i+'">↑</button><button aria-label="Move down" data-d="'+i+'">↓</button><button aria-label="Remove" data-x="'+i+'">✕</button></span></li>';t+=dw});
+  html+='</ol><div class="bar"><button class="btn" id="copt">Shortest order</button><button class="btn" id="crev">Reverse</button><button class="btn" id="cfit">Show on map</button></div><div class="bar">'+gmaps(ps)+'<button class="btn" id="ccopy">Copy list</button></div><p class="fine">Routes follow streets and footpaths (OpenStreetMap). Walking at 4.8 km/h. Shortest order keeps your first stop.</p>'}
+ html+='<div class="bar"><button class="btn" id="cdel">Delete this crawl</button></div><div id="cconf"></div>';
+ $('#v-crawl').innerHTML=html;
+ $('#cs').onchange=e=>{st.cur=e.target.value;save();drawCrawl();renderCrawl()};
+ $('#cnew').onclick=()=>{const id='c'+Date.now().toString(36);st.crawls[id]={...fresh(),id,name:'Crawl '+(Object.keys(st.crawls).length+1)};st.cur=id;touchCrawl()};
+ $('#cname').onchange=e=>{c.name=e.target.value.trim()||'Crawl';touchCrawl()};
+ $('#cstart').onchange=e=>{c.start=e.target.value||'18:00';touchCrawl()};
+ $('#cdw').onchange=e=>{c.dwell=Math.max(5,+e.target.value||40);touchCrawl()};
+ $('#cadd').onclick=()=>{addMode=!addMode;$('#addmode').classList.toggle('on',addMode);renderCrawl();if(addMode)lowSheet()};
+ $('#v-crawl').querySelectorAll('.stop b').forEach(b=>b.onclick=()=>onPub(byK.get(b.dataset.k),true));
+ $('#v-crawl').querySelectorAll('.mini button').forEach(b=>b.onclick=()=>{const s=c.stops;if(b.dataset.u){const i=+b.dataset.u;if(i>0)[s[i-1],s[i]]=[s[i],s[i-1]]}else if(b.dataset.d){const i=+b.dataset.d;if(i<s.length-1)[s[i+1],s[i]]=[s[i],s[i+1]]}else s.splice(+b.dataset.x,1);touchCrawl()});
+ const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
+ on('copt',()=>{c.stops=optimise(c.stops);touchCrawl()});on('crev',()=>{c.stops.reverse();touchCrawl()});
+ on('cfit',()=>{const pts=stopsOf(c).map(p=>[p.a,p.o]);if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:17})});
+ on('ccopy',async()=>{const txt=c.name+'\n'+stopsOf(c).map((p,i)=>(i+1)+'. '+p.n+(p.ad?' – '+p.ad:'')).join('\n');try{await navigator.clipboard.writeText(txt);$('#ccopy').textContent='Copied'}catch(e){$('#ccopy').textContent='Copy blocked'}});
+ on('cdel',()=>{$('#cconf').innerHTML='<p class="warn">Delete “'+esc(c.name)+'”? This cannot be undone. <button class="btn pri" id="cyes">Delete</button> <button class="btn" id="cno">Keep</button></p>';
+  $('#cyes').onclick=()=>{delete st.crawls[c.id];if(!Object.keys(st.crawls).length)st.crawls.c1={...fresh(),t:Date.now()};st.cur=Object.keys(st.crawls)[0];save();drawCrawl();renderAll()};$('#cno').onclick=()=>$('#cconf').innerHTML=''})}
+function gmaps(ps){if(ps.length<2)return '';const out=[];for(let i=0;i<ps.length-1;i+=9){const seg=ps.slice(i,i+10);const ll=p=>p.a+','+p.o;
+  const u='https://www.google.com/maps/dir/?api=1&travelmode=walking&origin='+ll(seg[0])+'&destination='+ll(seg[seg.length-1])+(seg.length>2?'&waypoints='+seg.slice(1,-1).map(ll).join('%7C'):'');
+  out.push('<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener">Google Maps walk'+(ps.length>10?' (part '+(out.length+1)+')':'')+'</a>')}return out.join('')}
+function optimise(ks){const ps=ks.map(k=>byK.get(k)).filter(Boolean);if(ps.length<3)return ks;const d=(a,b)=>hav(a.a,a.o,b.a,b.o);
+ let route=[ps[0]],rest=ps.slice(1);while(rest.length){const l=route[route.length-1];let bi=0;rest.forEach((p,i)=>{if(d(l,p)<d(l,rest[bi]))bi=i});route.push(rest.splice(bi,1)[0])}
+ let imp=true;while(imp){imp=false;for(let i=1;i<route.length-1;i++)for(let j=i+1;j<route.length;j++){const a=route[i-1],b=route[i],cc=route[j],dd=route[j+1];const before=d(a,b)+(dd?d(cc,dd):0),after=d(a,cc)+(dd?d(b,dd):0);if(after<before-1){route=route.slice(0,i).concat(route.slice(i,j+1).reverse(),route.slice(j+1));imp=true}}}
+ return route.map(p=>p.k)}
+
+// ---------- visited log and sync ----------
+function renderLog(){const ent=Object.entries(st.pubs).filter(([k,v])=>v&&(v.v||v.r||v.note||v.beers)&&byK.get(k));
+ let html=ent.length?'<div class="tot"><div><b>'+ent.filter(([,v])=>v.v).length+'</b><span>pubs visited</span></div><div><b>'+ent.filter(([,v])=>v.r).length+'</b><span>rated</span></div></div><ul class="list">'+ent.sort((a,b)=>(b[1].t||0)-(a[1].t||0)).map(([k,v])=>{const p=byK.get(k);
+  return '<li><button class="row" data-k="'+esc(k)+'"><b><span class="dot'+(v.v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([v.v?'Visited '+v.v:'Not yet visited',v.beers].filter(Boolean).join(' · '))+'</small><span class="d">'+(v.r?'★'.repeat(v.r):'')+'</span></button></li>'}).join('')+'</ul>'
+  :'<p class="empty">Pubs you mark visited, rate or write notes on collect here, so you have a log of the trip.</p>';
+ html+='<div class="sec" style="margin-top:16px"><h3>Move crawls and notes to another device</h3><p class="fine">Your crawls and notes are saved on this device only. Copy a sync code here, send it to yourself, and paste it on your other device. Newer edits win.</p><div class="bar"><button class="btn" id="sx">Copy sync code</button></div><label class="f" for="sin">Paste a sync code</label><textarea id="sin" placeholder="Paste the code from your other device"></textarea><div class="bar"><button class="btn pri" id="sgo">Load code</button></div><p class="fine" id="smsg"></p></div>';
+ $('#v-log').innerHTML=html;
+ $('#v-log').querySelectorAll('.row').forEach(r=>r.onclick=()=>onPub(byK.get(r.dataset.k),true));
+ $('#sx').onclick=async()=>{const code='PUBATLAS1:'+btoa(unescape(encodeURIComponent(JSON.stringify({pubs:st.pubs,crawls:st.crawls}))));try{await navigator.clipboard.writeText(code);$('#smsg').textContent='Copied. Paste it on your other device.'}catch(e){$('#sin').value=code;$('#smsg').textContent='Couldn’t copy automatically: the code is in the box above, select and copy it.'}};
+ $('#sgo').onclick=()=>{try{const raw=$('#sin').value.trim().replace(/^PUBATLAS1:/,'');const d=JSON.parse(decodeURIComponent(escape(atob(raw))));let n=0;
+  for(const bag of['pubs','crawls'])for(const[k,v]of Object.entries(d[bag]||{})){if(!v)continue;const mine=st[bag][k];if(!mine||(v.t||0)>(mine.t||0)){st[bag][k]=v;n++}}
+  save();drawCrawl();renderLog();$('#smsg').textContent=n+' items updated.'}catch(e){$('#smsg').textContent='That code didn’t work. Copy the whole code, starting with PUBATLAS1.'}}}
+
+// ---------- settings ----------
+function openSettings(){showView('set');openSheet();renderSettings()}
+function renderSettings(){const pct=Math.min(100,use.photos/1000*100);
+ $('#v-set').innerHTML='<button class="back" id="sback">← Back</button><h2 style="font-size:26px;margin:4px 0 8px">Settings</h2>'
+ +'<div class="sec"><h3>Google photos</h3><p class="fine">Paste your Google Maps Platform API key. It stays in this browser only, so add it once on each device.</p><label class="f" for="gkey">API key</label><input class="t" id="gkey" type="password" autocomplete="off" value="'+esc(cfg.key)+'" placeholder="AIza…"><div class="bar"><button class="btn pri" id="ksave">Save key</button>'+(cfg.key?'<button class="btn" id="kdel">Remove key</button>':'')+'</div><p class="fine" id="kmsg"></p></div>'
+ +'<div class="sec"><h3>This month’s Google use</h3><p>'+use.photos+' photos loaded · '+use.lookups+' pub lookups</p><div class="meter"><i style="width:'+pct+'%"></i></div><p class="fine">Google gives 1,000 photo loads and 5,000 lookups free each month. This counter is for this device only.</p>'
+ +'<div class="grid2"><div><label class="f" for="gcap">Stop photos at</label><input class="t" id="gcap" type="number" min="0" max="100000" step="50" value="'+cfg.cap+'"></div><div><label class="f" for="gper">Photos per pub</label><input class="t" id="gper" type="number" min="1" max="10" value="'+cfg.per+'"></div></div></div>'
+ +'<div class="sec"><h3>Credits</h3><p class="fine">Pubs and map: © OpenStreetMap contributors. Walking routes: FOSSGIS OSRM. Pub histories: Wikipedia (CC BY-SA). Photos: Google Maps and their photographers.</p></div>';
+ $('#sback').onclick=()=>showView(sel?'pub':T.tab);
+ $('#ksave').onclick=async()=>{cfg.key=$('#gkey').value.trim();saveCfg();gCache.clear();$('#kmsg').textContent='Checking…';
+  try{await gFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',body:JSON.stringify({textQuery:'Lamb and Flag, Rose Street, London',maxResultCount:1})},'places.id');bump('lookups');$('#kmsg').textContent='Key works. Open any pub to see its photos.'}catch(e){$('#kmsg').textContent='Saved, but Google said: '+e.message}};
+ if($('#kdel'))$('#kdel').onclick=()=>{cfg.key='';saveCfg();renderSettings()};
+ $('#gcap').onchange=e=>{cfg.cap=Math.max(0,+e.target.value||0);saveCfg()};$('#gper').onchange=e=>{cfg.per=Math.min(10,Math.max(1,+e.target.value||10));saveCfg()}}
+$('#gear').onclick=openSettings;
+
+// ---------- tabs and sheet ----------
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v))}
+function tab(t){T.tab=t;sel=null;restyle();['explore','crawl','log'].forEach(x=>$('#t-'+x).setAttribute('aria-selected',x===t));showView(t);renderAll()}
+function renderAll(){if(!P.length)return;if(T.tab==='crawl')renderCrawl();else if(T.tab==='log')renderLog();else renderList()}
+['explore','crawl','log'].forEach(x=>$('#t-'+x).onclick=()=>{tab(x);openSheet()});
+const panel=$('#panel');const openSheet=()=>panel.classList.remove('low');const lowSheet=()=>{if(innerWidth<=760){panel.classList.remove('tall');panel.classList.add('low')}};
+$('#grab').onclick=()=>{if(panel.classList.contains('low'))panel.classList.remove('low');else if(panel.classList.contains('tall')){panel.classList.remove('tall');panel.classList.add('low')}else panel.classList.add('tall');setTimeout(()=>map&&map.invalidateSize(),300)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(map){setTiles();restyle();drawCrawl()}});
+// settings link on phones, where the header is hidden
+const mGear=document.createElement('button');mGear.className='gear';mGear.textContent='⚙';mGear.setAttribute('aria-label','Settings');mGear.style.cssText='position:absolute;top:10px;right:10px;z-index:600';mGear.onclick=openSettings;
+if(innerWidth<=760)document.querySelector('.mapwrap').appendChild(mGear);
+
+init().catch(e=>{$('#loading').textContent='Could not load the pub data. Reload the page to try again.'});
+}
+</script>
+</body>
+</html>
