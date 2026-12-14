@@ -17,7 +17,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:inherit}
-.app{display:grid;grid-template-columns:400px minmax(0,1fr);position:fixed;inset:0}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-rows:minmax(0,1fr);position:fixed;inset:0}
 #map{height:100%;background:var(--bg)}
 .panel{display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);height:100%;z-index:500}
 .head{padding:16px 18px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -56,6 +56,11 @@ select{border:1px solid var(--line);background:var(--soft);border-radius:10px;pa
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .tag{font-size:13px;border-radius:6px;padding:3px 8px;background:var(--soft);border:1px solid var(--line)}
 .tag.b{background:var(--ale);color:var(--bg);border-color:var(--ale);font-weight:700}
+.tag.h{background:none;border:2px solid var(--gold);font-weight:700}
+.tag.l{background:none;border:2px solid var(--mute);font-weight:700}
+.hstar{color:var(--gold);letter-spacing:1px}
+.her{border:2px solid var(--gold);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px}
+.her p{margin:0 0 4px}
 .sec{border-top:1px solid var(--line);padding:12px 0}
 .sec h3{font-size:15px;margin:0 0 6px;font-weight:800}
 .sec h4{font-size:14px;margin:10px 0 4px;font-weight:700}
@@ -116,6 +121,16 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
 .mewrap.hd .mehead{display:block}
 .mewrap.stale .me{background:#8a8f98}.mewrap.stale .me::after,.mewrap.stale .mehead{display:none}
 @media(prefers-reduced-motion:reduce){.me::after{animation:none;opacity:0}}
+.legend{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 5px #0003;font-size:13px;line-height:1.3}
+.legend summary{cursor:pointer;font-weight:700;padding:7px 12px;min-height:34px;list-style-position:inside}
+.legend ul{list-style:none;margin:0;padding:0 12px 8px}
+.legend li{display:flex;align-items:center;gap:8px;padding:2px 0;white-space:nowrap}
+.legend i{flex:none;width:20px;height:20px;display:grid;place-items:center}
+.legend i b{display:block;width:10px;height:10px;border-radius:50%;background:var(--ale);border:1.5px solid var(--bg)}
+.legend i.c b{background:var(--red)}.legend i.v b{background:var(--gold)}
+.legend i.h,.legend i.l{border-radius:50%;border:2.5px solid light-dark(#b8860b,#f5d76e)}
+.legend i.l{border-width:1.75px;border-color:light-dark(#3f6a96,#8fb4dc)}
+@media(max-width:760px){.leaflet-top.leaflet-right .legend{margin-top:62px}}
 .leaflet-bar a,.leaflet-bar button{background:var(--panel);color:var(--ink);border-color:var(--line)}
 .locate{width:34px;height:34px;border:0;font-size:18px;line-height:34px;padding:0}
 .leaflet-bar .locate.on{color:#1a73e8}
@@ -220,17 +235,20 @@ const touchCrawl=()=>{cur().t=Date.now();save();drawCrawl();renderAll()};
 const month=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const cfg={key:'',cap:900,per:10,...ls.get('pubatlas.cfg',{})};
 const saveCfg=()=>ls.set('pubatlas.cfg',cfg);
-let use=ls.get('pubatlas.use',{});if(use.m!==month())use={m:month(),photos:0,lookups:0};
-const bump=f=>{if(use.m!==month())use={m:month(),photos:0,lookups:0};use[f]++;ls.set('pubatlas.use',use)};
+const newUse=()=>({m:month(),photos:0,lookups:0});
+let use={...newUse(),...ls.get('pubatlas.use',{})};if(use.m!==month())use=newUse();
+const bump=f=>{if(use.m!==month())use=newUse();use[f]=(use[f]||0)+1;ls.set('pubatlas.use',use)};
 const places=ls.get('pubatlas.places',{}); // OSM id -> Google place id (place IDs may be stored)
 let override=false;
 
 async function gFetch(url,opt,mask){const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json','X-Goog-Api-Key':cfg.key,'X-Goog-FieldMask':mask}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error?.message||('Google returned '+r.status));return j}
-const gCache=new Map();
+const gCache=new Map(); // this visit only
+const gDetails=id=>'https://places.googleapis.com/v1/places/'+encodeURIComponent(id);
+// No rating fields anywhere: they'd bill at Google's Enterprise rate.
 async function gPlace(p){
  if(gCache.has(p.k))return gCache.get(p.k);
  let pl=null;
- if(places[p.k]){bump('lookups');pl=await gFetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(places[p.k]),{},'id,photos,googleMapsUri')}
+ if(places[p.k]){bump('lookups');pl=await gFetch(gDetails(places[p.k]),{},'id,photos,googleMapsUri')}
  else{bump('lookups');const j=await gFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',body:JSON.stringify({textQuery:p.n+', '+(p.ad||'London'),maxResultCount:3,locationBias:{circle:{center:{latitude:p.a,longitude:p.o},radius:200}}})},'places.id,places.location,places.photos,places.googleMapsUri');
   pl=(j.places||[]).map(x=>[x,x.location?hav(p.a,p.o,x.location.latitude,x.location.longitude):1e9]).filter(x=>x[1]<250).sort((a,b)=>a[1]-b[1])[0]?.[0]||null;
   if(pl){places[p.k]=pl.id;ls.set('pubatlas.places',places)}}
@@ -266,19 +284,28 @@ const legDist=(a,b)=>{const r=legOf(a,b);return r?r.d:estWalk(hav(a.a,a.o,b.a,b.
 // ---------- load ----------
 async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(u);const t=await r.text();$('#prog').textContent=label;return JSON.parse(t)}
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
-const pal=()=>dark()?{ale:'#e3a463',gold:'#e6be4a',red:'#ff5246',edge:'#15181c'}:{ale:'#6e3210',gold:'#c99a12',red:'#d7261e',edge:'#ffffff'};
+const pal=()=>dark()?{ale:'#e3a463',gold:'#e6be4a',red:'#ff5246',edge:'#15181c',ring:'#f5d76e',lst:'#8fb4dc'}:{ale:'#6e3210',gold:'#c99a12',red:'#d7261e',edge:'#ffffff',ring:'#b8860b',lst:'#3f6a96'};
 function setTiles(){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark()?'tiles-dark':'tiles',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map)}
 async function init(){
  map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:19}).setView([51.512,-0.118],14);
  map.attributionControl.setPrefix('');setTiles();
  const Loc=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<button class="locate" title="Show where I am" aria-label="Show where I am">◎</button>';L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=locate;loc.btn=d.firstChild;return d}});
  new Loc({position:'topleft'}).addTo(map);
+ // map key: open on wide screens; on phones it sits top right (the bottom sheet covers the bottom) and starts closed
+ const phone=innerWidth<=760;
+ const Key=L.Control.extend({onAdd(){const d=L.DomUtil.create('details','legend');d.open=!phone&&ls.get('pubatlas.key',1)!==0;
+  d.innerHTML='<summary>Key</summary><ul><li><i><b></b></i>Pub</li><li><i class="c"><b></b></i>In current crawl</li><li><i class="v"><b></b></i>Visited</li><li><i class="h"><b></b></i>CAMRA heritage interior</li><li><i class="l"><b></b></i>Listed building</li></ul>';
+  d.addEventListener('toggle',()=>{if(!phone)ls.set('pubatlas.key',d.open?1:0)});L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});
+ new Key({position:phone?'topright':'bottomleft'}).addTo(map);
  map.on('dragstart',()=>{if(loc.follow){loc.follow=false;locBtn()}});
- const [D,Wk,Bz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('wiki.json','notes').catch(()=>({})),getJSON('beers.json','beers').catch(()=>({}))]);
+ const [D,Wk,Bz,Hz,Lz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('wiki.json','notes').catch(()=>({})),getJSON('beers.json','beers').catch(()=>({})),getJSON('heritage.json','heritage').catch(()=>({})),getJSON('listed.json','listed buildings').catch(()=>({}))]);
  P=D.pubs;S=D.stations;BEER=Bz;
- for(const p of P){p.wk=Wk[p.i];p.hood=hoodOf(p.a,p.o);let best=null,bd=1e9;for(const s of S){const d=hav(p.a,p.o,s.a,s.o);if(d<bd){bd=d;best=s}}p.st=best;p.sd2=bd;byK.set(p.k,p)}
+ for(const p of P){p.wk=Wk[p.i];const h=Hz[p.k];if(h){p.hg=h[0];p.hid=h[1]}
+  /* Historic England: grade, list entry, 1 = the pub itself / 0 = pub inside a listed building, listing name */
+  const l=Lz[p.k];if(l){p.lg=l[0];p.le=l[1];p.lk=l[2];p.ln=l[3]}p.hood=hoodOf(p.a,p.o);let best=null,bd=1e9;for(const s of S){const d=hav(p.a,p.o,s.a,s.o);if(d<bd){bd=d;best=s}}p.st=best;p.sd2=bd;byK.set(p.k,p)}
  pubLayer=L.layerGroup().addTo(map);labelLayer=L.layerGroup().addTo(map);
- for(const p of P){p.m=L.circleMarker([p.a,p.o],{radius:5,weight:1.5,fillOpacity:1});p.m.on('click',()=>onPub(p));p.m.addTo(pubLayer)}
+ for(const p of P){if(p.hg||p.lg)p.ring=L.circleMarker([p.a,p.o],{interactive:false,fill:false,radius:8}).addTo(pubLayer); // heritage/listed ring, drawn under the dot
+  p.m=L.circleMarker([p.a,p.o],{radius:5,weight:1.5,fillOpacity:1});p.m.on('click',()=>onPub(p));p.m.addTo(pubLayer)}
  map.on('zoomend',()=>{restyle();labels()});map.on('moveend',()=>{labels();if(T.tab==='explore'&&$('#v-explore').classList.contains('on'))renderList()});
  restyle();labels();$('#loading').remove();
  $('#sub').textContent=P.length.toLocaleString()+' pubs in Zones 1–2';
@@ -289,8 +316,11 @@ async function init(){
 
 // ---------- markers ----------
 function restyle(){if(!P.length)return;const c=pal(),z=map.getZoom(),r=z<13?3:z<15?4.5:z<17?6:7.5;const inC=new Set(cur().stops);const vis=visible();
- for(const p of P){const show=vis.has(p);if(show&&!pubLayer.hasLayer(p.m))pubLayer.addLayer(p.m);if(!show&&pubLayer.hasLayer(p.m))pubLayer.removeLayer(p.m);
-  const isSel=sel===p;p.m.setStyle({radius:isSel?r+4:r,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5})}}
+ for(const p of P){const show=vis.has(p);if(show&&!pubLayer.hasLayer(p.m)){if(p.ring)pubLayer.addLayer(p.ring);pubLayer.addLayer(p.m)}if(!show&&pubLayer.hasLayer(p.m)){pubLayer.removeLayer(p.m);if(p.ring)pubLayer.removeLayer(p.ring)}
+  const isSel=sel===p,rr=isSel?r+4:r;p.m.setStyle({radius:rr,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5});
+  // ring with a gap around the dot: gold for CAMRA heritage interiors (thicker for higher grades),
+  // slate blue for Historic England listed buildings that aren't on CAMRA's list
+  if(p.ring)p.ring.setStyle(p.hg?{radius:rr+2.5+p.hg*0.75,color:c.ring,weight:1+p.hg*0.75}:{radius:rr+3,color:c.lst,weight:1.75})}}
 function labels(){if(!map)return;labelLayer.clearLayers();if(map.getZoom()<17)return;const b=map.getBounds().pad(.1),vis=visible();let n=0;
  for(const p of P)if(vis.has(p)&&b.contains([p.a,p.o])&&n++<200)L.marker([p.a,p.o],{interactive:false,icon:L.divIcon({className:'',html:'<div class="plab">'+esc(p.n)+'</div>',iconSize:[0,0]})}).addTo(labelLayer)}
 // ---------- live location ----------
@@ -327,7 +357,7 @@ function onLocErr(e){if(e.code!==1)return; // timeouts and weak signal: keep wai
 document.addEventListener('visibilitychange',()=>{if(!loc.on)return;if(document.hidden)watchOff();else watchOn()});
 
 // ---------- filters and list ----------
-const FIL=[['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
+const FIL=[['her','Heritage interior',p=>p.hg],['lst','Listed building',p=>p.lg],['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on||p.hg||p.lg],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
 function buildFilters(){$('#chips').innerHTML=FIL.map(f=>'<button class="chip" aria-pressed="false" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
  const counts={};for(const p of P)if(p.b)counts[p.b]=(counts[p.b]||0)+1;
  $('#brew').innerHTML+=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([g,n])=>'<option value="'+esc(g)+'">'+esc(g)+' ('+n+')</option>').join('')}
@@ -338,7 +368,7 @@ const refilter=()=>{visCache=null;restyle();labels();renderList()};
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;filt.has(f)?filt.delete(f):filt.add(f);b.setAttribute('aria-pressed',filt.has(f));refilter()});
 $('#q').addEventListener('input',refilter);$('#brew').addEventListener('change',refilter);$('#scope').addEventListener('change',renderList);
 function rowHTML(p,dist){const v=note(p.k).v,inC=cur().stops.includes(p.k);
- return '<li><button class="row" data-k="'+esc(p.k)+'"><b><span class="dot'+(inC?' c':v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([p.b,p.hood,BEER[p.k]&&'beer list'].filter(Boolean).join(' · '))+'</small><span class="d">'+(dist!=null?mins(estWalk(dist))+' min':'')+'</span></button></li>'}
+ return '<li><button class="row" data-k="'+esc(p.k)+'"><b><span class="dot'+(inC?' c':v?' v':'')+'"></span>'+esc(p.n)+(p.hg?' <span class="hstar" title="CAMRA heritage interior, '+p.hg+' star">'+'★'.repeat(p.hg)+'</span>':'')+'</b><small>'+esc([p.hg&&'heritage interior',p.lg&&'Grade '+p.lg+' listed',p.b,p.hood,BEER[p.k]&&'beer list'].filter(Boolean).join(' · '))+'</small><span class="d">'+(dist!=null?mins(estWalk(dist))+' min':'')+'</span></button></li>'}
 function renderList(){if(!map||!P.length)return;const all=$('#scope').value==='all',b=map.getBounds();const c=me?{lat:me.a,lng:me.o}:map.getCenter();
  const arr=[...visible()].filter(p=>all||b.contains([p.a,p.o])).map(p=>[p,hav(c.lat,c.lng,p.a,p.o)]).sort((x,y)=>x[1]-y[1]);
  $('#count').textContent=arr.length.toLocaleString()+' pubs'+(all?' match':' in view')+(me?', nearest to you first':', nearest to the map centre first')+(arr.length>120?' (120 shown)':'');
@@ -367,8 +397,10 @@ function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIC
  const ext=' target="_blank" rel="noopener"';
  $('#v-pub').innerHTML='<div class="card"><button class="back" id="back">← Back</button><div id="gal"></div><h2>'+esc(p.n)+'</h2><p class="meta">'+esc([p.ad,p.hood].filter(Boolean).join(' · '))+(me?' · '+mins(estWalk(hav(me.a,me.o,p.a,p.o)))+' min from you':'')+'</p>'
  +'<div class="bar"><button class="btn '+(inC?'':'pri')+'" id="addc">'+(inC?'Remove from '+esc(cur().name):'Add to '+esc(cur().name))+'</button><button class="btn" id="vis">'+(n.v?'✓ Visited':'Mark visited')+'</button></div>'
- +'<div class="tags">'+(p.b?'<span class="tag b">'+esc(p.b)+'</span>':'')+[p.ra&&'Real ale',p.f&&'Food',p.g&&'Outdoor seating',p.sp&&'Sport',p.wc&&'Step-free',p.dg&&'Dogs OK'].filter(Boolean).map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>'
+ +'<div class="tags">'+(p.hg?'<span class="tag h"><span class="hstar">'+'★'.repeat(p.hg)+'</span> Heritage interior</span>':'')+(p.lg?'<span class="tag l">Grade '+esc(p.lg)+' listed</span>':'')+(p.b?'<span class="tag b">'+esc(p.b)+'</span>':'')+[p.ra&&'Real ale',p.f&&'Food',p.g&&'Outdoor seating',p.sp&&'Sport',p.wc&&'Step-free',p.dg&&'Dogs OK'].filter(Boolean).map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>'
  +(bz&&bz.hol?'<div class="warn"><b>'+esc(bz.hol)+'</b> (from the pub’s website)</div>':holiday()?'<div class="warn">Christmas and New Year: many pubs shut early on 24 and 31 December and close on Christmas Day. Check before you go.</div>':'')
+ +(p.hg?'<div class="her"><p><b><span class="hstar">'+'★'.repeat(p.hg)+'</span> On CAMRA’s National Inventory of Historic Pub Interiors</b></p><p>'+['','One star: an interior with real historic interest.','Two stars: a nationally important historic interior.','Three stars: one of the most important historic pub interiors in Britain. Worth a trip.'][p.hg]+'</p><p class="fine"><a href="https://camra.org.uk/pubs/'+(+p.hid)+'"'+ext+'>Read about the interior on CAMRA’s site</a></p></div>':'')
+ +(p.lg?'<div class="sec"><h3>Listed building</h3><p>'+(p.lk?'Listed at <b>Grade '+esc(p.lg)+'</b> by Historic England, as “'+esc(p.ln)+'”.':'In a <b>Grade '+esc(p.lg)+'</b> listed building: '+esc(p.ln)+'.')+'</p><p class="fine">'+({'I':'Grade I: buildings of exceptional interest, about 2.5% of all listed buildings.','II*':'Grade II*: particularly important buildings of more than special interest, about 6% of listings.','II':'Grade II: buildings of special interest, the most common grade.'}[p.lg]||'')+' <a href="https://historicengland.org.uk/listing/the-list/list-entry/'+(+p.le)+'"'+ext+'>Read the listing</a></p></div>':'')
  +'<div class="sec"><h3>About</h3>'+(p.wk?'<p>'+esc(p.wk.x)+'</p>'+(wk?'<p class="fine"><a href="'+esc(wk)+'"'+ext+'>From Wikipedia</a></p>':''):'<p>'+blurb(p)+'</p>')+(p.d?'<p>'+esc(p.d)+'</p>':'')+'</div>'
  +'<div class="sec"><h3>Getting there</h3><p>'+(p.st?esc(p.st.n)+' ('+esc(p.st.k.join(', '))+'), about '+mins(estWalk(p.sd2))+' min on foot':'')+'</p>'+(p.h?'<h3 style="margin-top:10px">Hours</h3><p class="hrs">'+hours(p.h)+'</p>':'<p class="fine">No opening hours on record: check Google Maps.</p>')+'</div>'
  +'<div class="sec"><h3>On the bar</h3>'+bar+'<div class="links"><a href="https://untappd.com/search?q='+q+'&type=venues"'+ext+'>Untappd tap list</a><a href="https://whatpub.com/search?q='+q+'"'+ext+'>CAMRA WhatPub</a>'+(web?'<a href="'+esc(web)+'"'+ext+'>Pub website</a>':'')+'<a id="gmlink" href="'+esc(gm)+'"'+ext+'>Photos and reviews on Google Maps</a></div></div>'
@@ -448,12 +480,15 @@ function renderLog(){const ent=Object.entries(st.pubs).filter(([k,v])=>v&&(v.v||
 
 // ---------- settings ----------
 function openSettings(){showView('set');openSheet();renderSettings()}
-function renderSettings(){const pct=Math.min(100,use.photos/1000*100);
+function renderSettings(){if(use.m!==month())use=newUse();const pct=Math.min(100,use.photos/1000*100);
  $('#v-set').innerHTML='<button class="back" id="sback">← Back</button><h2 style="font-size:26px;margin:4px 0 8px">Settings</h2>'
  +'<div class="sec"><h3>Google photos</h3><p class="fine">Paste your Google Maps Platform API key. It stays in this browser only, so add it once on each device.</p><label class="f" for="gkey">API key</label><input class="t" id="gkey" type="password" autocomplete="off" value="'+esc(cfg.key)+'" placeholder="AIza…"><div class="bar"><button class="btn pri" id="ksave">Save key</button>'+(cfg.key?'<button class="btn" id="kdel">Remove key</button>':'')+'</div><p class="fine" id="kmsg"></p></div>'
- +'<div class="sec"><h3>This month’s Google use</h3><p>'+use.photos+' photos loaded · '+use.lookups+' pub lookups</p><div class="meter"><i style="width:'+pct+'%"></i></div><p class="fine">Google gives 1,000 photo loads and 5,000 lookups free each month. This counter is for this device only.</p>'
+ +'<div class="sec"><h3>This month’s Google use</h3>'
+ +'<p>'+use.photos+' photos loaded</p><div class="meter"><i style="width:'+pct+'%"></i></div>'
+ +'<p>'+use.lookups+' pub lookups</p>'
+ +'<p class="fine">Google gives about 1,000 photo loads and 5,000 lookups free each month, shared by every device using your key. This counter is for this device only, so if you use two phones, set each limit to about half.</p>'
  +'<div class="grid2"><div><label class="f" for="gcap">Stop photos at</label><input class="t" id="gcap" type="number" min="0" max="100000" step="50" value="'+cfg.cap+'"></div><div><label class="f" for="gper">Photos per pub</label><input class="t" id="gper" type="number" min="1" max="10" value="'+cfg.per+'"></div></div></div>'
- +'<div class="sec"><h3>Credits</h3><p class="fine">Pubs and map: © OpenStreetMap contributors. Walking routes: FOSSGIS OSRM. Pub histories: Wikipedia (CC BY-SA). Photos: Google Maps and their photographers.</p></div>';
+ +'<div class="sec"><h3>Credits</h3><p class="fine">Pubs and map: © OpenStreetMap contributors. Walking routes: FOSSGIS OSRM. Pub histories: Wikipedia (CC BY-SA). Heritage grades: <a href="https://camra.org.uk/heritage-pubs/national-inventory" target="_blank" rel="noopener">CAMRA National Inventory of Historic Pub Interiors</a>, matched to pubs by name and postcode, so a few may be wrong. Listed buildings: © Historic England 2026, Open Government Licence; contains Ordnance Survey data © Crown copyright and database right 2026. Historic England data obtained 14 December 2026; the latest is at <a href="https://historicengland.org.uk" target="_blank" rel="noopener">historicengland.org.uk</a>. Matched to pubs by location, name and address, so a few may be wrong. Photos: Google Maps and their photographers.</p></div>';
  $('#sback').onclick=()=>showView(sel?'pub':T.tab);
  $('#ksave').onclick=async()=>{cfg.key=$('#gkey').value.trim();saveCfg();gCache.clear();$('#kmsg').textContent='Checking…';
   try{await gFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',body:JSON.stringify({textQuery:'Lamb and Flag, Rose Street, London',maxResultCount:1})},'places.id');bump('lookups');$('#kmsg').textContent='Key works. Open any pub to see its photos.'}catch(e){$('#kmsg').textContent='Saved, but Google said: '+e.message}};
