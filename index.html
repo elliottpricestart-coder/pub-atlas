@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181c);--panel:light-dark(#ffffff,#1b1f24);--ink:light-dark(#1a1714,#f1eee8);--mute:light-dark(#6b645c,#a39d94);--line:light-dark(#e6e1d8,#2d3238);--soft:light-dark(#f5f2ec,#22272d);--red:light-dark(#d7261e,#ff5246);--ale:light-dark(#6e3210,#e3a463);--gold:light-dark(#b98a10,#e6be4a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15181c);--panel:light-dark(#ffffff,#1b1f24);--ink:light-dark(#1a1714,#f1eee8);--mute:light-dark(#6b645c,#a39d94);--line:light-dark(#e6e1d8,#2d3238);--soft:light-dark(#f5f2ec,#22272d);--red:light-dark(#d7261e,#ff5246);--ale:light-dark(#6e3210,#e3a463);--gold:light-dark(#b98a10,#e6be4a);--go:light-dark(#1f8a5b,#4fd39a)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
@@ -25,7 +25,8 @@ h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:
 .sub{color:var(--mute);font-size:14px;margin:4px 0 12px}
 .gear{background:var(--soft);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:44px;font-size:14px;font-weight:700;padding:0 10px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 14px}
-.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:700;color:var(--mute);min-height:44px}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 2px;font-weight:700;color:var(--mute);min-height:44px;white-space:nowrap}
+@media(max-width:400px){.tabs{padding:0 6px;gap:0}.tabs button{font-size:15px}.tabs .n{margin-left:3px;padding:0 5px;min-width:18px}}
 .tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
 .tabs .n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:4px}
 .tabs .n[hidden]{display:none}
@@ -44,7 +45,8 @@ select{border:1px solid var(--line);background:var(--soft);border-radius:10px;pa
 .row small{color:var(--mute);font-size:13px;grid-column:1}
 .row .d{grid-row:1/3;grid-column:2;align-self:center;font-size:13px;color:var(--mute);white-space:nowrap}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ale);margin-right:6px;vertical-align:1px}
-.dot.v{background:var(--gold)}.dot.c{background:var(--red)}
+.dot.v{background:var(--gold)}.dot.c{background:var(--red)}.dot.w{background:var(--go)}
+.btn.on{border-color:var(--go);color:var(--go)}
 .btn{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 14px;font-weight:700;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn:focus-visible,.chip:focus-visible,.row:focus-visible,.tabs button:focus-visible,.gear:focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -66,6 +68,8 @@ select{border:1px solid var(--line);background:var(--soft);border-radius:10px;pa
 .sec h4{font-size:14px;margin:10px 0 4px;font-weight:700}
 .sec p{margin:0 0 6px}
 .hrs{font-size:14px;white-space:pre-line}
+.more summary{cursor:pointer;font-weight:700;color:var(--red);padding:6px 0;min-height:36px}
+.more[open] summary{margin-bottom:4px}
 .beers{margin:0;padding:0;list-style:none;columns:2 12em;column-gap:16px;font-size:14px}
 .beers li{break-inside:avoid;padding:2px 0;border-bottom:1px solid var(--line)}
 .warn{background:light-dark(#fff3cd,#3a3214);border:1px solid light-dark(#efd47a,#6b5a1d);border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0}
@@ -127,7 +131,7 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
 .legend li{display:flex;align-items:center;gap:8px;padding:2px 0;white-space:nowrap}
 .legend i{flex:none;width:20px;height:20px;display:grid;place-items:center}
 .legend i b{display:block;width:10px;height:10px;border-radius:50%;background:var(--ale);border:1.5px solid var(--bg)}
-.legend i.c b{background:var(--red)}.legend i.v b{background:var(--gold)}
+.legend i.c b{background:var(--red)}.legend i.v b{background:var(--gold)}.legend i.w b{background:var(--go)}
 .legend i.h,.legend i.l{border-radius:50%;border:2.5px solid light-dark(#b8860b,#f5d76e)}
 .legend i.l{border-width:1.75px;border-color:light-dark(#3f6a96,#8fb4dc)}
 @media(max-width:760px){.leaflet-top.leaflet-right .legend{margin-top:62px}}
@@ -162,6 +166,7 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
   <div class="head"><div><h1>London Pub Atlas</h1><p class="sub" id="sub">Zones 1–2 · loading pubs…</p></div><button class="gear" id="gear" aria-label="Settings">Settings</button></div>
   <div class="tabs" role="tablist">
    <button role="tab" id="t-explore" aria-selected="true">Explore</button>
+   <button role="tab" id="t-want" aria-selected="false">Saved<span class="n" id="wn" hidden></span></button>
    <button role="tab" id="t-crawl" aria-selected="false">Crawl<span class="n" id="cn" hidden></span></button>
    <button role="tab" id="t-log" aria-selected="false">Visited</button>
   </div>
@@ -174,6 +179,7 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
     <p class="count" id="count"></p>
     <ul class="list" id="list"></ul>
    </section>
+   <section class="view" id="v-want"></section>
    <section class="view" id="v-crawl"></section>
    <section class="view" id="v-log"></section>
    <section class="view" id="v-pub"></section>
@@ -225,9 +231,11 @@ const st={pubs:{},crawls:{},cur:null,...ls.get(LS,{})};
 const fresh=()=>({id:'c1',name:'Crawl 1',stops:[],start:'18:00',dwell:40,t:0});
 if(!st.crawls||!Object.keys(st.crawls).length){st.crawls={c1:fresh()};st.cur='c1'}
 if(!st.crawls[st.cur])st.cur=Object.keys(st.crawls)[0];
-const save=()=>ls.set(LS,st);
+const savedKs=()=>Object.keys(st.pubs).filter(k=>st.pubs[k]&&st.pubs[k].w&&byK.has(k)); // "want to go" bookmarks
+const badge=()=>{const n=savedKs().length,b=$('#wn');if(b){b.hidden=!n;b.textContent=n}};
+const save=()=>{ls.set(LS,st);badge()};
 const note=k=>st.pubs[k]||{};
-const setNote=(k,patch)=>{st.pubs[k]={...note(k),...patch,t:Date.now()};save();restyle()};
+const setNote=(k,patch)=>{st.pubs[k]={...note(k),...patch,t:Date.now()};save();visCache=null;restyle()};
 const cur=()=>st.crawls[st.cur];
 const touchCrawl=()=>{cur().t=Date.now();save();drawCrawl();renderAll()};
 
@@ -284,7 +292,7 @@ const legDist=(a,b)=>{const r=legOf(a,b);return r?r.d:estWalk(hav(a.a,a.o,b.a,b.
 // ---------- load ----------
 async function getJSON(u,label){const r=await fetch(u);if(!r.ok)throw new Error(u);const t=await r.text();$('#prog').textContent=label;return JSON.parse(t)}
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
-const pal=()=>dark()?{ale:'#e3a463',gold:'#e6be4a',red:'#ff5246',edge:'#15181c',ring:'#f5d76e',lst:'#8fb4dc'}:{ale:'#6e3210',gold:'#c99a12',red:'#d7261e',edge:'#ffffff',ring:'#b8860b',lst:'#3f6a96'};
+const pal=()=>dark()?{ale:'#e3a463',gold:'#e6be4a',red:'#ff5246',edge:'#15181c',ring:'#f5d76e',lst:'#8fb4dc',go:'#4fd39a'}:{ale:'#6e3210',gold:'#c99a12',red:'#d7261e',edge:'#ffffff',ring:'#b8860b',lst:'#3f6a96',go:'#1f8a5b'};
 function setTiles(){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:dark()?'tiles-dark':'tiles',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map)}
 async function init(){
  map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:19}).setView([51.512,-0.118],14);
@@ -294,11 +302,13 @@ async function init(){
  // map key: open on wide screens; on phones it sits top right (the bottom sheet covers the bottom) and starts closed
  const phone=innerWidth<=760;
  const Key=L.Control.extend({onAdd(){const d=L.DomUtil.create('details','legend');d.open=!phone&&ls.get('pubatlas.key',1)!==0;
-  d.innerHTML='<summary>Key</summary><ul><li><i><b></b></i>Pub</li><li><i class="c"><b></b></i>In current crawl</li><li><i class="v"><b></b></i>Visited</li><li><i class="h"><b></b></i>CAMRA heritage interior</li><li><i class="l"><b></b></i>Listed building</li></ul>';
+  d.innerHTML='<summary>Key</summary><ul><li><i><b></b></i>Pub</li><li><i class="c"><b></b></i>In current crawl</li><li><i class="w"><b></b></i>Saved (want to go)</li><li><i class="v"><b></b></i>Visited</li><li><i class="h"><b></b></i>CAMRA heritage interior</li><li><i class="l"><b></b></i>Listed building</li></ul>';
   d.addEventListener('toggle',()=>{if(!phone)ls.set('pubatlas.key',d.open?1:0)});L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);return d}});
  new Key({position:phone?'topright':'bottomleft'}).addTo(map);
  map.on('dragstart',()=>{if(loc.follow){loc.follow=false;locBtn()}});
- const [D,Wk,Bz,Hz,Lz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('wiki.json','notes').catch(()=>({})),getJSON('beers.json','beers').catch(()=>({})),getJSON('heritage.json','heritage').catch(()=>({})),getJSON('listed.json','listed buildings').catch(()=>({}))]);
+ // wiki.json (~400 KB of Wikipedia text) loads after the map is up, so it doesn't slow opening the app
+ const wikiP=fetch('wiki.json').then(r=>r.ok?r.json():{}).catch(()=>({}));const Wk={};
+ const [D,Bz,Hz,Lz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('beers.json','beers').catch(()=>({})),getJSON('heritage.json','heritage').catch(()=>({})),getJSON('listed.json','listed buildings').catch(()=>({}))]);
  P=D.pubs;S=D.stations;BEER=Bz;
  for(const p of P){p.wk=Wk[p.i];const h=Hz[p.k];if(h){p.hg=h[0];p.hid=h[1]}
   /* Historic England: grade, list entry, 1 = the pub itself / 0 = pub inside a listed building, listing name */
@@ -310,6 +320,7 @@ async function init(){
  restyle();labels();$('#loading').remove();
  $('#sub').textContent=P.length.toLocaleString()+' pubs in Zones 1–2';
  buildFilters();drawCrawl();renderAll();
+ wikiP.then(W=>{for(const p of P)p.wk=W[p.i];visCache=null;restyle();labels();if(T.tab==='explore')renderList()});
  // turn live location back on if it was on last time and the browser already allows it (no prompt)
  if(ls.get('pubatlas.loc',0)&&navigator.geolocation&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='granted'&&!loc.on)startLoc()}).catch(()=>{});
 }
@@ -317,7 +328,7 @@ async function init(){
 // ---------- markers ----------
 function restyle(){if(!P.length)return;const c=pal(),z=map.getZoom(),r=z<13?3:z<15?4.5:z<17?6:7.5;const inC=new Set(cur().stops);const vis=visible();
  for(const p of P){const show=vis.has(p);if(show&&!pubLayer.hasLayer(p.m)){if(p.ring)pubLayer.addLayer(p.ring);pubLayer.addLayer(p.m)}if(!show&&pubLayer.hasLayer(p.m)){pubLayer.removeLayer(p.m);if(p.ring)pubLayer.removeLayer(p.ring)}
-  const isSel=sel===p,rr=isSel?r+4:r;p.m.setStyle({radius:rr,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5});
+  const isSel=sel===p,rr=isSel?r+4:r;p.m.setStyle({radius:rr,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:note(p.k).w?c.go:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5});
   // ring with a gap around the dot: gold for CAMRA heritage interiors (thicker for higher grades),
   // slate blue for Historic England listed buildings that aren't on CAMRA's list
   if(p.ring)p.ring.setStyle(p.hg?{radius:rr+2.5+p.hg*0.75,color:c.ring,weight:1+p.hg*0.75}:{radius:rr+3,color:c.lst,weight:1.75})}}
@@ -357,18 +368,19 @@ function onLocErr(e){if(e.code!==1)return; // timeouts and weak signal: keep wai
 document.addEventListener('visibilitychange',()=>{if(!loc.on)return;if(document.hidden)watchOff();else watchOn()});
 
 // ---------- filters and list ----------
-const FIL=[['her','Heritage interior',p=>p.hg],['lst','Listed building',p=>p.lg],['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on||p.hg||p.lg],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
+const FIL=[['sv','Saved',p=>note(p.k).w],['her','Heritage interior',p=>p.hg],['lst','Listed building',p=>p.lg],['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on||p.hg||p.lg],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
 function buildFilters(){$('#chips').innerHTML=FIL.map(f=>'<button class="chip" aria-pressed="false" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
  const counts={};for(const p of P)if(p.b)counts[p.b]=(counts[p.b]||0)+1;
  $('#brew').innerHTML+=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([g,n])=>'<option value="'+esc(g)+'">'+esc(g)+' ('+n+')</option>').join('')}
 let visCache=null;
-function visible(){if(visCache)return visCache;const q=$('#q').value.trim().toLowerCase(),b=$('#brew').value;const fs=FIL.filter(f=>filt.has(f[0]));
- visCache=new Set(P.filter(p=>(!b||p.b===b)&&fs.every(f=>f[2](p))&&(!q||(p.n+' '+(p.ad||'')+' '+(p.br||'')+' '+(p.b||'')+' '+p.hood).toLowerCase().includes(q))));return visCache}
+const fold=s=>s.toLowerCase().replace(/[‘’`]/g,"'"); // curly and straight apostrophes match
+function visible(){if(visCache)return visCache;const q=fold($('#q').value.trim()),b=$('#brew').value;const fs=FIL.filter(f=>filt.has(f[0]));
+ visCache=new Set(P.filter(p=>(!b||p.b===b)&&fs.every(f=>f[2](p))&&(!q||fold(p.n+' '+(p.ad||'')+' '+(p.br||'')+' '+(p.b||'')+' '+p.hood).includes(q))));return visCache}
 const refilter=()=>{visCache=null;restyle();labels();renderList()};
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const f=b.dataset.f;filt.has(f)?filt.delete(f):filt.add(f);b.setAttribute('aria-pressed',filt.has(f));refilter()});
 $('#q').addEventListener('input',refilter);$('#brew').addEventListener('change',refilter);$('#scope').addEventListener('change',renderList);
-function rowHTML(p,dist){const v=note(p.k).v,inC=cur().stops.includes(p.k);
- return '<li><button class="row" data-k="'+esc(p.k)+'"><b><span class="dot'+(inC?' c':v?' v':'')+'"></span>'+esc(p.n)+(p.hg?' <span class="hstar" title="CAMRA heritage interior, '+p.hg+' star">'+'★'.repeat(p.hg)+'</span>':'')+'</b><small>'+esc([p.hg&&'heritage interior',p.lg&&'Grade '+p.lg+' listed',p.b,p.hood,BEER[p.k]&&'beer list'].filter(Boolean).join(' · '))+'</small><span class="d">'+(dist!=null?mins(estWalk(dist))+' min':'')+'</span></button></li>'}
+function rowHTML(p,dist){const v=note(p.k).v,w=note(p.k).w,inC=cur().stops.includes(p.k);
+ return '<li><button class="row" data-k="'+esc(p.k)+'"><b><span class="dot'+(inC?' c':v?' v':w?' w':'')+'"></span>'+esc(p.n)+(p.hg?' <span class="hstar" title="CAMRA heritage interior, '+p.hg+' star">'+'★'.repeat(p.hg)+'</span>':'')+'</b><small>'+esc([p.hg&&'heritage interior',p.lg&&'Grade '+p.lg+' listed',p.b,p.hood,BEER[p.k]&&'beer list'].filter(Boolean).join(' · '))+'</small><span class="d">'+(dist!=null?mins(estWalk(dist))+' min':'')+'</span></button></li>'}
 function renderList(){if(!map||!P.length)return;const all=$('#scope').value==='all',b=map.getBounds();const c=me?{lat:me.a,lng:me.o}:map.getCenter();
  const arr=[...visible()].filter(p=>all||b.contains([p.a,p.o])).map(p=>[p,hav(c.lat,c.lng,p.a,p.o)]).sort((x,y)=>x[1]-y[1]);
  $('#count').textContent=arr.length.toLocaleString()+' pubs'+(all?' match':' in view')+(me?', nearest to you first':', nearest to the map centre first')+(arr.length>120?' (120 shown)':'');
@@ -387,6 +399,10 @@ function hours(h){return esc(h).replace(/;\s*/g,'\n').replace(/Mo/g,'Mon').repla
 function blurb(p){const parts=[];const what=p.b&&p.b!=='London craft brewery'?(/^[AEIOU]/.test(p.b)?'An ':'A ')+p.b+' pub':'A pub';
  parts.push(what+' in '+p.hood+(p.st?', '+mins(estWalk(p.sd2))+' min walk from '+p.st.n+'.':'.'));const ex=[p.ra&&'real ale',p.f&&'food',p.g&&'outdoor seating',p.sp&&'live sport on screen',p.dg&&'dogs welcome'].filter(Boolean);
  if(ex.length)parts.push('Listed with '+ex.join(', ').replace(/, ([^,]*)$/,' and $1')+'.');if(p.on)parts.push('Formerly known as '+p.on+'.');return esc(parts.join(' '))}
+// Wikipedia text: wk.l is a list of paragraphs ("§Heading" marks a section heading); first two shown, the rest behind "Read more"
+function wikiHTML(wk){const l=wk.l&&wk.l.length?wk.l:[wk.x];const para=s=>s[0]==='§'?'<h4>'+esc(s.slice(1))+'</h4>':'<p>'+esc(s)+'</p>';
+ const first=l.slice(0,2),rest=l.slice(2);
+ return first.map(para).join('')+(rest.length?'<details class="more"><summary>Read more</summary>'+rest.map(para).join('')+'</details>':'')}
 function holiday(){const d=new Date(),m=d.getMonth(),day=d.getDate();return (m===11&&day>=18)||(m===0&&day<=2)}
 function onPub(p,fly){if(!p)return;if(addMode){toggleStop(p.k);return}if(loc.follow){loc.follow=false;locBtn()}sel=p;restyle();if(fly)map.setView([p.a,p.o],Math.max(map.getZoom(),16));showPub(p);openSheet()}
 function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIComponent(p.n);T.gUri=null;
@@ -396,20 +412,21 @@ function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIC
   :range?'<p>'+esc(range)+'</p><p class="fine">Typical range for this '+(RANGE[p.b]?'brewery':'group')+', not a live tap list.</p>':'<p>No brewery tie on record'+(p.br&&p.br!=='various'?' ('+esc(p.br)+')':'')+'. Free houses rotate their beers: check the live list below.</p>';
  const ext=' target="_blank" rel="noopener"';
  $('#v-pub').innerHTML='<div class="card"><button class="back" id="back">← Back</button><div id="gal"></div><h2>'+esc(p.n)+'</h2><p class="meta">'+esc([p.ad,p.hood].filter(Boolean).join(' · '))+(me?' · '+mins(estWalk(hav(me.a,me.o,p.a,p.o)))+' min from you':'')+'</p>'
- +'<div class="bar"><button class="btn '+(inC?'':'pri')+'" id="addc">'+(inC?'Remove from '+esc(cur().name):'Add to '+esc(cur().name))+'</button><button class="btn" id="vis">'+(n.v?'✓ Visited':'Mark visited')+'</button></div>'
+ +'<div class="bar"><button class="btn '+(inC?'':'pri')+'" id="addc">'+(inC?'Remove from '+esc(cur().name):'Add to '+esc(cur().name))+'</button><button class="btn'+(n.w?' on':'')+'" id="want" aria-pressed="'+!!n.w+'">'+(n.w?'★ Saved':'☆ Want to go')+'</button><button class="btn" id="vis">'+(n.v?'✓ Visited':'Mark visited')+'</button></div>'
  +'<div class="tags">'+(p.hg?'<span class="tag h"><span class="hstar">'+'★'.repeat(p.hg)+'</span> Heritage interior</span>':'')+(p.lg?'<span class="tag l">Grade '+esc(p.lg)+' listed</span>':'')+(p.b?'<span class="tag b">'+esc(p.b)+'</span>':'')+[p.ra&&'Real ale',p.f&&'Food',p.g&&'Outdoor seating',p.sp&&'Sport',p.wc&&'Step-free',p.dg&&'Dogs OK'].filter(Boolean).map(t=>'<span class="tag">'+t+'</span>').join('')+'</div>'
  +(bz&&bz.hol?'<div class="warn"><b>'+esc(bz.hol)+'</b> (from the pub’s website)</div>':holiday()?'<div class="warn">Christmas and New Year: many pubs shut early on 24 and 31 December and close on Christmas Day. Check before you go.</div>':'')
  +(p.hg?'<div class="her"><p><b><span class="hstar">'+'★'.repeat(p.hg)+'</span> On CAMRA’s National Inventory of Historic Pub Interiors</b></p><p>'+['','One star: an interior with real historic interest.','Two stars: a nationally important historic interior.','Three stars: one of the most important historic pub interiors in Britain. Worth a trip.'][p.hg]+'</p><p class="fine"><a href="https://camra.org.uk/pubs/'+(+p.hid)+'"'+ext+'>Read about the interior on CAMRA’s site</a></p></div>':'')
  +(p.lg?'<div class="sec"><h3>Listed building</h3><p>'+(p.lk?'Listed at <b>Grade '+esc(p.lg)+'</b> by Historic England, as “'+esc(p.ln)+'”.':'In a <b>Grade '+esc(p.lg)+'</b> listed building: '+esc(p.ln)+'.')+'</p><p class="fine">'+({'I':'Grade I: buildings of exceptional interest, about 2.5% of all listed buildings.','II*':'Grade II*: particularly important buildings of more than special interest, about 6% of listings.','II':'Grade II: buildings of special interest, the most common grade.'}[p.lg]||'')+' <a href="https://historicengland.org.uk/listing/the-list/list-entry/'+(+p.le)+'"'+ext+'>Read the listing</a></p></div>':'')
- +'<div class="sec"><h3>About</h3>'+(p.wk?'<p>'+esc(p.wk.x)+'</p>'+(wk?'<p class="fine"><a href="'+esc(wk)+'"'+ext+'>From Wikipedia</a></p>':''):'<p>'+blurb(p)+'</p>')+(p.d?'<p>'+esc(p.d)+'</p>':'')+'</div>'
+ +'<div class="sec"><h3>About</h3>'+(p.wk?wikiHTML(p.wk)+(wk?'<p class="fine"><a href="'+esc(wk)+'"'+ext+'>'+(p.wk.c?'Adapted (shortened) from Wikipedia':'From Wikipedia')+'</a>, CC BY-SA 4.0</p>':''):'<p>'+blurb(p)+'</p>')+(p.d?'<p>'+esc(p.d)+'</p>':'')+'</div>'
  +'<div class="sec"><h3>Getting there</h3><p>'+(p.st?esc(p.st.n)+' ('+esc(p.st.k.join(', '))+'), about '+mins(estWalk(p.sd2))+' min on foot':'')+'</p>'+(p.h?'<h3 style="margin-top:10px">Hours</h3><p class="hrs">'+hours(p.h)+'</p>':'<p class="fine">No opening hours on record: check Google Maps.</p>')+'</div>'
  +'<div class="sec"><h3>On the bar</h3>'+bar+'<div class="links"><a href="https://untappd.com/search?q='+q+'&type=venues"'+ext+'>Untappd tap list</a><a href="https://whatpub.com/search?q='+q+'"'+ext+'>CAMRA WhatPub</a>'+(web?'<a href="'+esc(web)+'"'+ext+'>Pub website</a>':'')+'<a id="gmlink" href="'+esc(gm)+'"'+ext+'>Photos and reviews on Google Maps</a></div></div>'
  +'<div class="sec"><h3>My notes</h3><div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+' stars" data-r="'+i+'" class="'+((n.r||0)>=i?'on':'')+'">★</button>').join('')+'</div>'
  +'<label class="f" for="beers">What I drank</label><input class="t" id="beers" value="'+esc(n.beers||'')+'" placeholder="e.g. London Pride, Guinness">'
  +'<label class="f" for="notes">Notes</label><textarea id="notes" placeholder="Cosy upstairs room, busy after 6">'+esc(n.note||'')+'</textarea><p class="fine">Saved on this device. Use a sync code in the Visited tab to move notes to another device.</p></div></div>';
  showView('pub');$('#body').scrollTop=0;
- $('#back').onclick=()=>{sel=null;restyle();showView(T.tab)};
+ $('#back').onclick=()=>{sel=null;restyle();showView(T.tab);renderAll()};
  $('#addc').onclick=()=>{toggleStop(p.k);showPub(p)};
+ $('#want').onclick=()=>{setNote(p.k,{w:note(p.k).w?0:1});showPub(p)};
  $('#vis').onclick=()=>{setNote(p.k,{v:note(p.k).v?null:new Date().toLocaleDateString('en-GB')});showPub(p)};
  $('#stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;setNote(p.k,{r:note(p.k).r===r?0:r});showPub(p)};
  let tm;const sv=()=>{clearTimeout(tm);tm=setTimeout(()=>setNote(p.k,{beers:$('#beers').value,note:$('#notes').value}),400)};$('#beers').oninput=sv;$('#notes').oninput=sv;
@@ -466,6 +483,21 @@ function optimise(ks){const ps=ks.map(k=>byK.get(k)).filter(Boolean);if(ps.lengt
  return route.map(p=>p.k)}
 
 // ---------- visited log and sync ----------
+// ---------- saved ("want to go") ----------
+function renderWant(){const c=me?{lat:me.a,lng:me.o}:map.getCenter();
+ const arr=savedKs().map(k=>byK.get(k)).map(p=>[p,hav(c.lat,c.lng,p.a,p.o)]).sort((x,y)=>(!!note(x[0].k).v-!!note(y[0].k).v)||x[1]-y[1]);
+ const todo=arr.filter(([p])=>!note(p.k).v).length;
+ let html='<p class="fine" style="margin-top:0">Pubs you’d like to get to, in no particular order. Tap <b>☆ Want to go</b> on any pub card to add it. '+(me?'Nearest to you first':'Nearest to the map centre first')+'; visited ones drop to the bottom.</p>';
+ if(!arr.length)html+='<p class="empty">Nothing saved yet. Open a pub and tap <b>☆ Want to go</b>.</p>';
+ else html+='<div class="tot"><div><b>'+arr.length+'</b><span>saved</span></div><div><b>'+todo+'</b><span>still to visit</span></div></div>'
+  +'<div class="bar"><button class="btn" id="wfit">Show on map</button>'+(todo>1?'<button class="btn" id="wcrawl">Make a crawl from these</button>':'')+'</div>'
+  +'<ul class="list">'+arr.map(([p,d])=>rowHTML(p,d).replace('</small>',(note(p.k).v?' · ✓ visited':'')+'</small>')).join('')+'</ul><div id="wmsg"></div>';
+ $('#v-want').innerHTML=html;
+ $('#v-want').querySelectorAll('.row').forEach(r=>r.onclick=()=>onPub(byK.get(r.dataset.k),true));
+ const fit=$('#wfit');if(fit)fit.onclick=()=>{map.fitBounds(arr.map(([p])=>[p.a,p.o]),{padding:[50,50],maxZoom:17});lowSheet()};
+ const mk=$('#wcrawl');if(mk)mk.onclick=()=>{const ks=arr.filter(([p])=>!note(p.k).v).map(([p])=>p.k);const id='c'+Date.now().toString(36);
+  st.crawls[id]={...fresh(),id,name:'Saved pubs',stops:optimise(ks),t:Date.now()};st.cur=id;save();drawCrawl();tab('crawl')}}
+
 function renderLog(){const ent=Object.entries(st.pubs).filter(([k,v])=>v&&(v.v||v.r||v.note||v.beers)&&byK.get(k));
  let html=ent.length?'<div class="tot"><div><b>'+ent.filter(([,v])=>v.v).length+'</b><span>pubs visited</span></div><div><b>'+ent.filter(([,v])=>v.r).length+'</b><span>rated</span></div></div><ul class="list">'+ent.sort((a,b)=>(b[1].t||0)-(a[1].t||0)).map(([k,v])=>{const p=byK.get(k);
   return '<li><button class="row" data-k="'+esc(k)+'"><b><span class="dot'+(v.v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([v.v?'Visited '+v.v:'Not yet visited',v.beers].filter(Boolean).join(' · '))+'</small><span class="d">'+(v.r?'★'.repeat(v.r):'')+'</span></button></li>'}).join('')+'</ul>'
@@ -498,9 +530,9 @@ $('#gear').onclick=openSettings;
 
 // ---------- tabs and sheet ----------
 function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v))}
-function tab(t){T.tab=t;sel=null;restyle();['explore','crawl','log'].forEach(x=>$('#t-'+x).setAttribute('aria-selected',x===t));showView(t);renderAll()}
-function renderAll(){if(!P.length)return;if(T.tab==='crawl')renderCrawl();else if(T.tab==='log')renderLog();else renderList()}
-['explore','crawl','log'].forEach(x=>$('#t-'+x).onclick=()=>{tab(x);openSheet()});
+function tab(t){T.tab=t;sel=null;restyle();['explore','want','crawl','log'].forEach(x=>$('#t-'+x).setAttribute('aria-selected',x===t));showView(t);renderAll()}
+function renderAll(){if(!P.length)return;badge();if(T.tab==='crawl')renderCrawl();else if(T.tab==='log')renderLog();else if(T.tab==='want')renderWant();else renderList()}
+['explore','want','crawl','log'].forEach(x=>$('#t-'+x).onclick=()=>{tab(x);openSheet()});
 const panel=$('#panel');const openSheet=()=>panel.classList.remove('low');const lowSheet=()=>{if(innerWidth<=760){panel.classList.remove('tall');panel.classList.add('low')}};
 $('#grab').onclick=()=>{if(panel.classList.contains('low'))panel.classList.remove('low');else if(panel.classList.contains('tall')){panel.classList.remove('tall');panel.classList.add('low')}else panel.classList.add('tall');setTimeout(()=>map&&map.invalidateSize(),300)};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(map){setTiles();restyle();drawCrawl()}});
