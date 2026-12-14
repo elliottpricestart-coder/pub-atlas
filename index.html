@@ -108,9 +108,20 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
 .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 .pnum{width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px #0006}
 .plab{font-size:12px;font-weight:700;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg);pointer-events:none;margin:-8px 0 0 9px}
-.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+.mewrap{position:relative;width:44px;height:44px}
+.me{position:absolute;left:13px;top:13px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 4px #0006}
+.me::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #1a73e8;animation:mepulse 2s ease-out infinite}
+@keyframes mepulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
+.mehead{display:none;position:absolute;left:14px;top:0;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #1a73e8;opacity:.7}
+.mewrap.hd .mehead{display:block}
+.mewrap.stale .me{background:#8a8f98}.mewrap.stale .me::after,.mewrap.stale .mehead{display:none}
+@media(prefers-reduced-motion:reduce){.me::after{animation:none;opacity:0}}
 .leaflet-bar a,.leaflet-bar button{background:var(--panel);color:var(--ink);border-color:var(--line)}
 .locate{width:34px;height:34px;border:0;font-size:18px;line-height:34px;padding:0}
+.leaflet-bar .locate.on{color:#1a73e8}
+.leaflet-bar .locate.follow{background:#1a73e8;color:#fff}
+.leaflet-bar .locate.wait{animation:locwait 1s ease-in-out infinite alternate}
+@keyframes locwait{to{opacity:.35}}
 .addmode{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:600;background:var(--red);color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;display:none;box-shadow:0 2px 8px #0004}
 .addmode.on{display:block}
 .mapwrap{position:relative;height:100%}
@@ -260,8 +271,9 @@ function setTiles(){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer('https://t
 async function init(){
  map=L.map('map',{preferCanvas:true,minZoom:11,maxZoom:19}).setView([51.512,-0.118],14);
  map.attributionControl.setPrefix('');setTiles();
- const Loc=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<button class="locate" title="Show where I am" aria-label="Show where I am">◎</button>';L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=locate;return d}});
+ const Loc=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<button class="locate" title="Show where I am" aria-label="Show where I am">◎</button>';L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=locate;loc.btn=d.firstChild;return d}});
  new Loc({position:'topleft'}).addTo(map);
+ map.on('dragstart',()=>{if(loc.follow){loc.follow=false;locBtn()}});
  const [D,Wk,Bz]=await Promise.all([getJSON('pubs.json','pubs'),getJSON('wiki.json','notes').catch(()=>({})),getJSON('beers.json','beers').catch(()=>({}))]);
  P=D.pubs;S=D.stations;BEER=Bz;
  for(const p of P){p.wk=Wk[p.i];p.hood=hoodOf(p.a,p.o);let best=null,bd=1e9;for(const s of S){const d=hav(p.a,p.o,s.a,s.o);if(d<bd){bd=d;best=s}}p.st=best;p.sd2=bd;byK.set(p.k,p)}
@@ -271,6 +283,8 @@ async function init(){
  restyle();labels();$('#loading').remove();
  $('#sub').textContent=P.length.toLocaleString()+' pubs in Zones 1–2';
  buildFilters();drawCrawl();renderAll();
+ // turn live location back on if it was on last time and the browser already allows it (no prompt)
+ if(ls.get('pubatlas.loc',0)&&navigator.geolocation&&navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='granted'&&!loc.on)startLoc()}).catch(()=>{});
 }
 
 // ---------- markers ----------
@@ -279,10 +293,38 @@ function restyle(){if(!P.length)return;const c=pal(),z=map.getZoom(),r=z<13?3:z<
   const isSel=sel===p;p.m.setStyle({radius:isSel?r+4:r,fillColor:inC.has(p.k)?c.red:note(p.k).v?c.gold:c.ale,color:isSel?c.red:c.edge,weight:isSel?3:1.5})}}
 function labels(){if(!map)return;labelLayer.clearLayers();if(map.getZoom()<17)return;const b=map.getBounds().pad(.1),vis=visible();let n=0;
  for(const p of P)if(vis.has(p)&&b.contains([p.a,p.o])&&n++<200)L.marker([p.a,p.o],{interactive:false,icon:L.divIcon({className:'',html:'<div class="plab">'+esc(p.n)+'</div>',iconSize:[0,0]})}).addTo(labelLayer)}
+// ---------- live location ----------
+// Button: off → tap starts tracking and follows you. Following → tap turns it off.
+// Dragging the map or opening a pub stops following; the dot keeps updating, and a tap re-centres.
+const loc={on:false,follow:false,watch:null,acc:null,timer:null,listAt:null,btn:null};
+function locBtn(){const b=loc.btn;if(!b)return;b.classList.toggle('on',loc.on);b.classList.toggle('follow',loc.on&&loc.follow&&!!me);b.classList.toggle('wait',loc.on&&!me);
+ const t=!loc.on?'Show where I am':(loc.follow||!me)?'Stop showing my location':'Centre on me';b.title=t;b.setAttribute('aria-label',t)}
 function locate(){if(!navigator.geolocation){alert('Location isn’t available in this browser.');return}
- navigator.geolocation.getCurrentPosition(pos=>{me={a:pos.coords.latitude,o:pos.coords.longitude};if(meMarker)map.removeLayer(meMarker);
-  meMarker=L.marker([me.a,me.o],{interactive:false,icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map);
-  map.setView([me.a,me.o],Math.max(map.getZoom(),16));tab('explore')},()=>alert('Couldn’t get your location. Check that location access is allowed for this site.'),{enableHighAccuracy:true,timeout:10000})}
+ if(!loc.on){startLoc();return}
+ if(me&&!loc.follow){loc.follow=true;panToMe(true);locBtn();return}
+ stopLoc()}
+function startLoc(){loc.on=true;loc.follow=true;ls.set('pubatlas.loc',1);watchOn();locBtn()}
+function watchOn(){if(loc.watch!=null)return;loc.watch=navigator.geolocation.watchPosition(onFix,onLocErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function watchOff(){if(loc.watch!=null)navigator.geolocation.clearWatch(loc.watch);loc.watch=null}
+function stopLoc(){watchOff();clearTimeout(loc.timer);loc.on=loc.follow=false;ls.set('pubatlas.loc',0);
+ if(meMarker)map.removeLayer(meMarker);if(loc.acc)map.removeLayer(loc.acc);meMarker=loc.acc=null;me=null;loc.listAt=null;locBtn();if(T.tab==='explore')renderList()}
+// centre on you; on phones, in the part of the map above the bottom sheet
+function panToMe(zoomIn){const z=zoomIn?Math.max(map.getZoom(),16):map.getZoom();let c=L.latLng(me.a,me.o);
+ if(innerWidth<=760)c=map.unproject(map.project(c,z).add([0,panel.offsetHeight/2]),z);map.setView(c,z,{animate:z===map.getZoom()})}
+function onFix(pos){const c=pos.coords,first=!me,ll=[c.latitude,c.longitude];me={a:ll[0],o:ll[1]};
+ if(!meMarker){loc.acc=L.circle(ll,{radius:c.accuracy,interactive:false,stroke:false,fillColor:'#1a73e8',fillOpacity:.12}).addTo(map);
+  meMarker=L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:'',html:'<div class="mewrap"><i class="mehead"></i><div class="me"></div></div>',iconSize:[44,44],iconAnchor:[22,22]})}).addTo(map)}
+ else{meMarker.setLatLng(ll);loc.acc.setLatLng(ll).setRadius(c.accuracy)}
+ const w=meMarker.getElement()?.firstChild;
+ if(w){const hd=c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>0.5;w.classList.remove('stale');w.classList.toggle('hd',hd);w.style.transform=hd?'rotate('+c.heading+'deg)':''}
+ clearTimeout(loc.timer);loc.timer=setTimeout(()=>{meMarker?.getElement()?.firstChild?.classList.add('stale')},60000); // grey dot if no fix for a minute
+ if(loc.follow)panToMe(first);
+ if(first)locBtn();
+ if(T.tab==='explore'&&(!loc.listAt||hav(loc.listAt.a,loc.listAt.o,me.a,me.o)>40)){loc.listAt=me;renderList()}}
+function onLocErr(e){if(e.code!==1)return; // timeouts and weak signal: keep waiting
+ stopLoc();alert('Location access is blocked for this site.\n\niPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App, then reload.\n\nAndroid (Chrome): tap the icon left of the address → Permissions → Location → Allow.')}
+// save battery: stop GPS while the page is in the background
+document.addEventListener('visibilitychange',()=>{if(!loc.on)return;if(document.hidden)watchOff();else watchOn()});
 
 // ---------- filters and list ----------
 const FIL=[['bl','Beer list',p=>BEER[p.k]],['ra','Real ale',p=>p.ra],['f','Food',p=>p.f],['g','Outdoor seating',p=>p.g],['hist','Has history',p=>p.wk||p.on],['sp','Shows sport',p=>p.sp],['wc','Step-free',p=>p.wc],['nv','Not visited',p=>!note(p.k).v]];
@@ -316,7 +358,7 @@ function blurb(p){const parts=[];const what=p.b&&p.b!=='London craft brewery'?(/
  parts.push(what+' in '+p.hood+(p.st?', '+mins(estWalk(p.sd2))+' min walk from '+p.st.n+'.':'.'));const ex=[p.ra&&'real ale',p.f&&'food',p.g&&'outdoor seating',p.sp&&'live sport on screen',p.dg&&'dogs welcome'].filter(Boolean);
  if(ex.length)parts.push('Listed with '+ex.join(', ').replace(/, ([^,]*)$/,' and $1')+'.');if(p.on)parts.push('Formerly known as '+p.on+'.');return esc(parts.join(' '))}
 function holiday(){const d=new Date(),m=d.getMonth(),day=d.getDate();return (m===11&&day>=18)||(m===0&&day<=2)}
-function onPub(p,fly){if(!p)return;if(addMode){toggleStop(p.k);return}sel=p;restyle();if(fly)map.setView([p.a,p.o],Math.max(map.getZoom(),16));showPub(p);openSheet()}
+function onPub(p,fly){if(!p)return;if(addMode){toggleStop(p.k);return}if(loc.follow){loc.follow=false;locBtn()}sel=p;restyle();if(fly)map.setView([p.a,p.o],Math.max(map.getZoom(),16));showPub(p);openSheet()}
 function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIComponent(p.n);T.gUri=null;
  const web=safeUrl(p.w),wk=p.wk&&safeUrl(p.wk.u),range=RANGE[p.b]||GROUP[p.b]||'',bz=BEER[p.k];
  const gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n+' '+(p.ad||'London'))+(places[p.k]?'&query_place_id='+encodeURIComponent(places[p.k]):'');
