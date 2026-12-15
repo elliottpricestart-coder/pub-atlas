@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#d7261e">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pub Atlas">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
 <title>London Pub Atlas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
@@ -75,9 +80,15 @@ select{border:1px solid var(--line);background:var(--soft);border-radius:10px;pa
 .warn{background:light-dark(#fff3cd,#3a3214);border:1px solid light-dark(#efd47a,#6b5a1d);border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a{font-size:14px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
-.stars{display:flex;gap:2px}
-.stars button{background:none;border:0;font-size:26px;line-height:1;color:var(--line);min-width:40px;min-height:44px}
-.stars button.on{color:var(--gold)}
+.pints{display:flex;gap:2px}
+.pints button{background:none;border:0;padding:4px;min-width:44px;min-height:52px;display:grid;place-items:center;border-radius:8px}
+.pints button:focus-visible{outline:3px solid var(--red);outline-offset:-1px}
+.pint{display:block;width:31px;height:42px;--pb:none;--pf:none;--pl:light-dark(#b9b0a3,#59616a)}
+.pint.on{--pb:#e8a33d;--pf:#fff7e6;--pl:light-dark(#7a4a12,#e8a33d)}
+.plog{display:inline-flex;gap:1px}.plog .pint{width:14px;height:19px}
+.logo{display:block;width:44px;height:44px;flex:none}
+.brand{display:flex;gap:12px;align-items:flex-start}
+.loading .logo{width:88px;height:88px;margin:0 auto 12px}
 label.f{display:block;font-size:13px;font-weight:700;margin:8px 0 4px}
 textarea,input.t{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 10px}
 textarea{min-height:64px;resize:vertical}
@@ -160,10 +171,11 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pint" viewBox="31 10 38 53"><g fill="var(--pl)" stroke="var(--pl)" stroke-width="4" stroke-linejoin="round"><path d="M36 28H64L59 60H41Z"/><rect x="34" y="23" width="32" height="10" rx="5"/><circle cx="42" cy="22" r="6"/><circle cx="53" cy="20" r="7"/></g><g fill="var(--panel)"><path d="M36 28H64L59 60H41Z"/><rect x="34" y="23" width="32" height="10" rx="5"/><circle cx="42" cy="22" r="6"/><circle cx="53" cy="20" r="7"/></g><path d="M36 28H64L59 60H41Z" fill="var(--pb)"/><g fill="var(--pf)"><rect x="34" y="23" width="32" height="10" rx="5"/><circle cx="42" cy="22" r="6"/><circle cx="53" cy="20" r="7"/></g></symbol></svg>
 <div class="app">
  <aside class="panel" id="panel">
   <button class="grab" id="grab" aria-label="Resize panel"></button>
-  <div class="head"><div><h1>London Pub Atlas</h1><p class="sub" id="sub">Zones 1–2 · loading pubs…</p></div><button class="gear" id="gear" aria-label="Settings">Settings</button></div>
+  <div class="head"><div class="brand"><img class="logo" src="icon.svg" alt=""><div><h1>London Pub Atlas</h1><p class="sub" id="sub">Zones 1–2 · loading pubs…</p></div></div><button class="gear" id="gear" aria-label="Settings">Settings</button></div>
   <div class="tabs" role="tablist">
    <button role="tab" id="t-explore" aria-selected="true">Explore</button>
    <button role="tab" id="t-want" aria-selected="false">Saved<span class="n" id="wn" hidden></span></button>
@@ -186,7 +198,7 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
    <section class="view" id="v-set"></section>
   </div>
  </aside>
- <div class="mapwrap"><div id="map"></div><div class="addmode" id="addmode">Tap pubs to add them to the crawl</div><div class="loading" id="loading">Loading pubs… <span id="prog"></span></div></div>
+ <div class="mapwrap"><div id="map"></div><div class="addmode" id="addmode">Tap pubs to add them to the crawl</div><div class="loading" id="loading"><div><img class="logo" src="icon.svg" alt="">Loading pubs… <span id="prog"></span></div></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -194,6 +206,8 @@ ol.steps{padding-left:20px;font-size:14px}ol.steps li{margin:4px 0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u.replace(/^http:/i,'https:'):'';
+const pint=on=>'<svg class="pint'+(on?' on':'')+'" aria-hidden="true"><use href="#pint"/></svg>';
+const pintsN=n=>n+(n===1?' pint':' pints');
 const R=6371000,rad=x=>x*Math.PI/180;
 const hav=(a,b,c,d)=>{const x=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const SPEED=80; // metres per minute on foot (4.8 km/h)
@@ -420,7 +434,7 @@ function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIC
  +'<div class="sec"><h3>About</h3>'+(p.wk?wikiHTML(p.wk)+(wk?'<p class="fine"><a href="'+esc(wk)+'"'+ext+'>'+(p.wk.c?'Adapted (shortened) from Wikipedia':'From Wikipedia')+'</a>, CC BY-SA 4.0</p>':''):'<p>'+blurb(p)+'</p>')+(p.d?'<p>'+esc(p.d)+'</p>':'')+'</div>'
  +'<div class="sec"><h3>Getting there</h3><p>'+(p.st?esc(p.st.n)+' ('+esc(p.st.k.join(', '))+'), about '+mins(estWalk(p.sd2))+' min on foot':'')+'</p>'+(p.h?'<h3 style="margin-top:10px">Hours</h3><p class="hrs">'+hours(p.h)+'</p>':'<p class="fine">No opening hours on record: check Google Maps.</p>')+'</div>'
  +'<div class="sec"><h3>On the bar</h3>'+bar+'<div class="links"><a href="https://untappd.com/search?q='+q+'&type=venues"'+ext+'>Untappd tap list</a><a href="https://whatpub.com/search?q='+q+'"'+ext+'>CAMRA WhatPub</a>'+(web?'<a href="'+esc(web)+'"'+ext+'>Pub website</a>':'')+'<a id="gmlink" href="'+esc(gm)+'"'+ext+'>Photos and reviews on Google Maps</a></div></div>'
- +'<div class="sec"><h3>My notes</h3><div class="stars" id="stars">'+[1,2,3,4,5].map(i=>'<button aria-label="'+i+' stars" data-r="'+i+'" class="'+((n.r||0)>=i?'on':'')+'">★</button>').join('')+'</div>'
+ +'<div class="sec"><h3>My notes</h3><div class="pints" id="pints" role="group" aria-label="Your rating, out of 5 pints">'+[1,2,3,4,5].map(i=>'<button aria-label="'+pintsN(i)+'" aria-pressed="'+(n.r===i)+'" data-r="'+i+'">'+pint((n.r||0)>=i)+'</button>').join('')+'</div>'
  +'<label class="f" for="beers">What I drank</label><input class="t" id="beers" value="'+esc(n.beers||'')+'" placeholder="e.g. London Pride, Guinness">'
  +'<label class="f" for="notes">Notes</label><textarea id="notes" placeholder="Cosy upstairs room, busy after 6">'+esc(n.note||'')+'</textarea><p class="fine">Saved on this device. Use a sync code in the Visited tab to move notes to another device.</p></div></div>';
  showView('pub');$('#body').scrollTop=0;
@@ -428,7 +442,7 @@ function showPub(p){const n=note(p.k),inC=cur().stops.includes(p.k),q=encodeURIC
  $('#addc').onclick=()=>{toggleStop(p.k);showPub(p)};
  $('#want').onclick=()=>{setNote(p.k,{w:note(p.k).w?0:1});showPub(p)};
  $('#vis').onclick=()=>{setNote(p.k,{v:note(p.k).v?null:new Date().toLocaleDateString('en-GB')});showPub(p)};
- $('#stars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;setNote(p.k,{r:note(p.k).r===r?0:r});showPub(p)};
+ $('#pints').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=+b.dataset.r;setNote(p.k,{r:note(p.k).r===r?0:r});showPub(p)};
  let tm;const sv=()=>{clearTimeout(tm);tm=setTimeout(()=>setNote(p.k,{beers:$('#beers').value,note:$('#notes').value}),400)};$('#beers').oninput=sv;$('#notes').oninput=sv;
  gallery(p).then(()=>{if(T.gUri&&sel===p&&$('#gmlink'))$('#gmlink').href=safeUrl(T.gUri)||$('#gmlink').href});
  if(!$('#gal').innerHTML)$('#gal').innerHTML=sign(p)}
@@ -500,7 +514,7 @@ function renderWant(){const c=me?{lat:me.a,lng:me.o}:map.getCenter();
 
 function renderLog(){const ent=Object.entries(st.pubs).filter(([k,v])=>v&&(v.v||v.r||v.note||v.beers)&&byK.get(k));
  let html=ent.length?'<div class="tot"><div><b>'+ent.filter(([,v])=>v.v).length+'</b><span>pubs visited</span></div><div><b>'+ent.filter(([,v])=>v.r).length+'</b><span>rated</span></div></div><ul class="list">'+ent.sort((a,b)=>(b[1].t||0)-(a[1].t||0)).map(([k,v])=>{const p=byK.get(k);
-  return '<li><button class="row" data-k="'+esc(k)+'"><b><span class="dot'+(v.v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([v.v?'Visited '+v.v:'Not yet visited',v.beers].filter(Boolean).join(' · '))+'</small><span class="d">'+(v.r?'★'.repeat(v.r):'')+'</span></button></li>'}).join('')+'</ul>'
+  return '<li><button class="row" data-k="'+esc(k)+'"><b><span class="dot'+(v.v?' v':'')+'"></span>'+esc(p.n)+'</b><small>'+esc([v.v?'Visited '+v.v:'Not yet visited',v.beers].filter(Boolean).join(' · '))+'</small><span class="d">'+(v.r?'<span class="plog" role="img" aria-label="Rated '+pintsN(v.r)+' out of 5">'+pint(1).repeat(v.r)+'</span>':'')+'</span></button></li>'}).join('')+'</ul>'
   :'<p class="empty">Pubs you mark visited, rate or write notes on collect here, so you have a log of the trip.</p>';
  html+='<div class="sec" style="margin-top:16px"><h3>Move crawls and notes to another device</h3><p class="fine">Your crawls and notes are saved on this device only. Copy a sync code here, send it to yourself, and paste it on your other device. Newer edits win.</p><div class="bar"><button class="btn" id="sx">Copy sync code</button></div><label class="f" for="sin">Paste a sync code</label><textarea id="sin" placeholder="Paste the code from your other device"></textarea><div class="bar"><button class="btn pri" id="sgo">Load code</button></div><p class="fine" id="smsg"></p></div>';
  $('#v-log').innerHTML=html;
